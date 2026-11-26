@@ -1,0 +1,98 @@
+# Esempio da incollare in configuration.yaml.
+# Gli entity_id sono di esempio: sostituiscili con i tuoi
+# (Impostazioni → Dispositivi e servizi → Entità).
+
+panel_custom:
+  - name: casa-panel
+    url_path: casa
+    sidebar_title: Casa
+    sidebar_icon: mdi:home-variant
+    module_url: /local/casa-panel/casa-panel.js?v=0.1.0
+    config:
+      title: Casa
+      subtitle: Casa demo
+      accent: "#f2c14e"
+      # background: /local/casa-panel/sfondo.jpg   # foto dietro al vetro, opzionale
+      # blur: false                                # disattiva la sfocatura su tablet lenti
+
+      weather: weather.forecast_casa
+      alarm: alarm_control_panel.alarmo
+
+      energy:
+        peak: "3,3 kWp"
+        solar_power: sensor.sma_potenza          # potenza istantanea del fotovoltaico
+        house_power: sensor.casa_potenza         # potenza assorbita dalla casa
+        # grid_power: sensor.rete_potenza        # positivo = prelievo; se manca è casa - sole
+        solar_today: sensor.sma_energia_oggi
+        house_today: sensor.casa_energia_oggi
+        solar_total: sensor.sma_energia_totale   # contatori cumulativi per il grafico 7 giorni
+        house_total: sensor.casa_energia_totale
+
+      openings:
+        - binary_sensor.porta_ingresso
+        - binary_sensor.finestra_salotto
+        - binary_sensor.portafinestra_cucina
+        - binary_sensor.portafinestra_bagno
+
+      cameras:
+        - camera.tapo_soggiorno
+        - camera.tapo_garage
+        - camera.baseus_terrazzo
+
+      scenes:
+        - entity: script.esco
+          name: Esco
+        - entity: script.buonanotte
+          name: Buonanotte
+        - entity: scene.film
+          name: Film
+
+      automations: all   # oppure un elenco di automation.*
+
+      rooms:
+        - id: soggiorno
+          name: Soggiorno
+          climate: climate.bosch_soggiorno
+          devices:
+            - entity: light.soggiorno
+              name: Luce soggiorno
+            - entity: media_player.tv_philips
+              name: TV Philips
+            - binary_sensor.finestra_salotto
+            - camera.tapo_soggiorno
+
+        - id: cucina
+          name: Cucina
+          devices:
+            - entity: light.faretti_cucina
+              name: Faretti
+            - entity: light.tavolo_cucina
+              name: Luce tavolo
+            - entity: switch.lavastoviglie
+              name: Lavastoviglie
+              power: sensor.lavastoviglie_potenza
+            - binary_sensor.portafinestra_cucina
+
+        - id: studio
+          name: Studio
+          devices:
+            - entity: switch.ciabatta_meross
+              name: Ciabatta Meross
+              power: sensor.ciabatta_meross_potenza
+
+        - id: notte
+          name: Zona notte
+          devices:
+            - entity: light.scale
+              name: Luce scale
+            - entity: light.cameretta
+              name: Luce cameretta
+            - binary_sensor.portafinestra_bagno
+
+        - id: esterni
+          name: Garage e terrazzo
+          devices:
+            - entity: cover.porta_garage
+              name: Porta garage
+            - camera.tapo_garage
+            - camera.baseus_terrazzo
