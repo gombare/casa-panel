@@ -765,6 +765,64 @@ export const styles = css`
     font-weight: 500;
   }
 
+  /* ---------- schermi ---------- */
+  .screens {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 260px), 1fr));
+    gap: 12px;
+  }
+  .screen {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    padding: 14px;
+    border-radius: 20px;
+    background: var(--well);
+    border: 1px solid transparent;
+  }
+  .screen.warn {
+    border-color: rgba(232, 137, 107, 0.6);
+  }
+  .screen .ico {
+    width: 44px;
+    height: 44px;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: var(--glass-strong);
+    flex: none;
+  }
+  .screen .name {
+    font-size: 16px;
+    font-weight: 600;
+  }
+  .screen .battery {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-size: 13px;
+  }
+  .screen .battery .meter {
+    flex: 1;
+  }
+  .screen .battery span {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    white-space: nowrap;
+  }
+  .screen-acts {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .run {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+  }
+
   /* ---------- avvisi ---------- */
   .alerts {
     display: flex;

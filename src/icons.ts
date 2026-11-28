@@ -34,6 +34,9 @@ export const PATHS = {
   up: 'M6 15l6-6 6 6',
   down: 'M6 9l6 6 6-6',
   stop: 'M7 7h10v10H7z',
+  tablet: 'M4 4h16v16H4zM11 17h2',
+  ereader: 'M6 3h12v18H6zM9 7h6M9 10h6M9 13h4',
+  refresh: 'M20 11a8 8 0 1 0-2.3 5.7M20 4v7h-7',
 } as const;
 
 export type IconName = keyof typeof PATHS;

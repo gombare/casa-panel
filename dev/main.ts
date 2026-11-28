@@ -92,6 +92,13 @@ for (const [id, name, state, last] of [
 add(ent('script.esco', 'off', { friendly_name: 'Esco' }));
 add(ent('sensor.kinboard_menu', 'Pranzo: Pesce · Cena: Formaggio', { friendly_name: 'Kinboard menu' }));
 add(ent('person.alex', 'home', { friendly_name: 'Alex' }));
+add(ent('sensor.tablet_batteria', '64', { unit_of_measurement: '%', device_class: 'battery' }));
+add(ent('binary_sensor.tablet_connesso', 'on', { device_class: 'plug' }));
+add(ent('switch.tablet_schermo', 'on', { friendly_name: 'Schermo' }));
+add(ent('sensor.tablet_pagina', 'http://192.168.1.10/pannello?kiosk', {}));
+add(ent('button.tablet_ricarica', 'unknown', { friendly_name: 'Ricarica' }));
+add(ent('sensor.kinboard_battery', '17', { unit_of_measurement: '%', device_class: 'battery', charging: false }));
+add(ent('sensor.kinboard_last_update', ago(95), { device_class: 'timestamp' }));
 add(ent('sensor.lavastoviglie_tempo', '42', { unit_of_measurement: 'min', friendly_name: 'Tempo rimanente' }));
 add(ent('binary_sensor.lavastoviglie_sale', 'on', { device_class: 'problem', friendly_name: 'Manca il sale' }));
 const todo = [

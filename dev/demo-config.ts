@@ -10,6 +10,10 @@ export const demoConfig: PanelConfig = {
   people: ['person.alex'],
   todo: 'todo.shopping_list',
   return_after: 120,
+  screens: [
+    { name: 'Tablet studio', kind: 'tablet', battery: 'sensor.tablet_batteria', charging: 'binary_sensor.tablet_connesso', screen: 'switch.tablet_schermo', page: 'sensor.tablet_pagina', reload: 'button.tablet_ricarica' },
+    { name: 'Kindle frigo', kind: 'kindle', battery: 'sensor.kinboard_battery', last_seen: 'sensor.kinboard_last_update', quiet_hours: [23, 7] },
+  ],
   alerts: [
     { entity: 'switch.lavastoviglie', state: 'on', text: 'Lavastoviglie in funzione', detail: 'sensor.lavastoviglie_tempo' },
     { entity: 'binary_sensor.lavastoviglie_sale', text: 'Lavastoviglie: manca il sale', level: 'warn' },

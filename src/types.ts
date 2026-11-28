@@ -53,6 +53,29 @@ export interface SceneConfig {
   confirm?: string;
 }
 
+/** Uno schermo di casa (tablet a muro, Kindle…) con batteria e stato. */
+export interface ScreenConfig {
+  name: string;
+  /** Solo per l'icona. */
+  kind?: 'tablet' | 'kindle';
+  /** Sensore della batteria in %. Se ha l'attributo charging, lo usa per "in carica". */
+  battery?: string;
+  /** binary_sensor acceso quando il dispositivo è in carica o collegato. */
+  charging?: string;
+  /** switch dello schermo, per accenderlo e spegnerlo. */
+  screen?: string;
+  /** Sensore con l'indirizzo della pagina aperta. */
+  page?: string;
+  /** button che ricarica la pagina iniziale. */
+  reload?: string;
+  /** Sensore timestamp dell'ultimo contatto (per esempio sensor.kinboard_last_update). */
+  last_seen?: string;
+  /** Minuti senza contatto dopo cui lo schermo è "fermo" (predefinito 60). */
+  stale_after?: number;
+  /** Ore in cui lo schermo non si aggiorna e non va segnalato come fermo, es. [23, 7]. */
+  quiet_hours?: [number, number];
+}
+
 /** Avviso che compare solo quando un'entità è in un certo stato. */
 export interface AlertConfig {
   entity: string;
@@ -95,6 +118,8 @@ export interface PanelConfig {
   /** Persone (person.*) mostrate in alto come a casa / fuori. */
   people?: string[];
   alerts?: AlertConfig[];
+  /** Schermi di casa, mostrati in cima a Dispositivi. */
+  screens?: ScreenConfig[];
   /** Lista todo.* da mostrare e modificare, es. la spesa: entity_id oppure { entity, name }. */
   todo?: string | DeviceConfig;
   /** Sezione e stanza con cui si apre il pannello. */

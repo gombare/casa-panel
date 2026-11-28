@@ -17,7 +17,9 @@ import {
   isUnavailable,
   kindOf,
   kwh,
+  fmtTime,
   nameOf,
+  relTime,
   runAction,
   statusOf,
   supportsBrightness,
@@ -488,5 +490,97 @@ export function todoCard(p: CasaPanel) {
           Togli i ${done.length} completati
         </button>`
       : nothing}
+  </div>`;
+}
+
+const pageName = (url?: string) => {
+  if (!url) return '';
+  try {
+    const u = new URL(url);
+    return decodeURIComponent(u.pathname.replace(/^\/+|\/+$/g, '')) || u.host;
+  } catch {
+    return url;
+  }
+};
+
+/** Schermi di casa: batteria, stato, ultimo contatto e comandi rapidi. */
+export function screensSection(p: CasaPanel) {
+  const hass = p.hass!;
+  const screens = p.config.screens || [];
+  if (!screens.length) return nothing;
+  return html`<div class="glass panel">
+    <div class="panel-head"><h3>Schermi</h3></div>
+    <div class="screens">
+      ${screens.map((sc) => {
+        const st = (id?: string) => (id ? hass.states[id] : undefined);
+        const bat = st(sc.battery);
+        const level = bat && !isUnavailable(bat) ? Number(bat.state) : NaN;
+        const plugged = sc.charging ? st(sc.charging)?.state === 'on' : !!bat?.attributes.charging;
+        const ids = [sc.battery, sc.screen, sc.page, sc.last_seen].filter(Boolean) as string[];
+        const offline = ids.length > 0 && ids.every((id) => isUnavailable(hass.states[id]));
+        // Ultimo contatto e "fermo": solo fuori dalle ore di riposo.
+        let seen = '';
+        let stale = false;
+        const ls = st(sc.last_seen);
+        if (ls && !isUnavailable(ls)) {
+          const at = new Date(ls.state);
+          const mins = (Date.now() - at.getTime()) / 60000;
+          const h = new Date().getHours();
+          const [q0, q1] = sc.quiet_hours || [0, 0];
+          const quiet = q0 !== q1 && (q0 > q1 ? h >= q0 || h < q1 : h >= q0 && h < q1);
+          stale = !quiet && mins > (sc.stale_after || 60);
+          const today = at.toDateString() === new Date().toDateString();
+          seen = stale ? (today ? `Fermo dalle ${fmtTime(ls.state)}` : `Fermo da ${relTime(ls.state)}`) : `Aggiornato ${relTime(ls.state)}`;
+        }
+        const scr = st(sc.screen);
+        const parts = [
+          offline ? 'Non raggiungibile' : '',
+          !offline && scr && !isUnavailable(scr) ? (scr.state === 'on' ? 'Schermo acceso' : 'Schermo spento') : '',
+          !offline && sc.page ? pageName(st(sc.page)?.state) : '',
+          seen,
+        ].filter(Boolean);
+        const low = Number.isFinite(level) && level < 20 && !plugged;
+        // I pulsanti restano "unknown" finché non li premi: conta solo "unavailable".
+        const canReload = !!sc.reload && !!st(sc.reload) && st(sc.reload)!.state !== 'unavailable';
+        return html`<div class="screen ${stale || offline ? 'warn' : ''}">
+          <div class="top" style="display: flex; align-items: center; gap: 12px">
+            <span class="ico">${icon(sc.kind === 'kindle' ? 'ereader' : 'tablet', 22)}</span>
+            <div style="min-width: 0; flex: 1">
+              <div class="name">${sc.name}</div>
+              <div class="muted">${parts.join(' · ') || '—'}</div>
+            </div>
+          </div>
+          ${Number.isFinite(level)
+            ? html`<div class="battery">
+                <div class="meter" role="img" aria-label="Batteria al ${Math.round(level)}%">
+                  <span style="width: ${Math.max(2, Math.min(100, level))}%; background: ${low ? 'var(--warn)' : 'var(--ok)'}"></span>
+                </div>
+                <span><b>${Math.round(level)}%</b>${plugged ? html` · ${icon('bolt', 14)} in carica` : nothing}</span>
+              </div>`
+            : nothing}
+          ${(scr && !isUnavailable(scr)) || canReload
+            ? html`<div class="screen-acts">
+                ${canReload
+                  ? html`<button
+                      class="run"
+                      @click=${() =>
+                        p.act(async () => {
+                          await hass.callService('button', 'press', {}, { entity_id: sc.reload });
+                          return `${sc.name}: pannello ricaricato`;
+                        })}
+                    >
+                      ${icon('refresh', 16)} Ricarica
+                    </button>`
+                  : nothing}
+                ${scr && !isUnavailable(scr)
+                  ? html`<span style="display: flex; align-items: center; gap: 4px; margin-left: auto" class="muted"
+                      >Schermo ${switchButton(p, sc.screen!, `schermo ${sc.name}`)}</span
+                    >`
+                  : nothing}
+              </div>`
+            : nothing}
+        </div>`;
+      })}
+    </div>
   </div>`;
 }

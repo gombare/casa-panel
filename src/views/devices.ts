@@ -14,7 +14,7 @@ import {
   statusOf,
   watts,
 } from '../ha';
-import { switchButton } from './cards';
+import { screensSection, switchButton } from './cards';
 
 export function renderDevices(p: CasaPanel) {
   const hass = p.hass!;
@@ -34,6 +34,7 @@ export function renderDevices(p: CasaPanel) {
           : ''}</span
       >
     </div>
+    ${screensSection(p)}
     <div class="chips" role="group" aria-label="Filtra per stanza">
       ${filters.map(
         ([id, name]) => html`<button

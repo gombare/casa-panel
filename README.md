@@ -63,6 +63,7 @@ Tutto sta sotto `config:` nel blocco `panel_custom`. Nessuna chiave è obbligato
 | `menu` | Sensore con il menù del giorno, mostrato sotto il titolo o la data. |
 | `people` | Persone (`person.*`) mostrate in alto come a casa o fuori. |
 | `alerts` | Avvisi che compaiono solo quando servono. Ogni voce ha `entity`, `text`, e `state` oppure `state_not` (uno stato o un elenco); facoltativi `detail` (entità il cui valore va accanto al testo) e `level: warn`. Senza `state` né `state_not` l'avviso compare quando l'entità è `on`. |
+| `screens` | Schermi di casa (tablet a muro, Kindle…), mostrati in cima a Dispositivi. Ogni voce: `name`, `kind` (`tablet` o `kindle`), e a scelta `battery`, `charging`, `screen` (switch), `page`, `reload` (button), `last_seen` (timestamp), `stale_after` (minuti, predefinito 60), `quiet_hours` (es. `[23, 7]`). |
 | `todo` | Lista `todo.*` da vedere e modificare, ad esempio la spesa: entity_id o `{ entity, name }`. |
 | `start_view`, `start_room` | Sezione (`casa`, `dispositivi`, `energia`, `sicurezza`, `automazioni`) e stanza con cui si apre il pannello. |
 | `return_after` | Secondi senza tocchi dopo cui il pannello torna a sezione e stanza iniziali. |
