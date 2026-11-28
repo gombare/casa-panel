@@ -1,6 +1,6 @@
 import { html } from 'lit';
 import type { CasaPanel } from '../casa-panel';
-import { fmtTime, kindOf, nameOf } from '../ha';
+import { entityIds, fmtTime, kindOf, labelOf } from '../ha';
 import { alarmCard, cameraImage, openingsCard } from './cards';
 
 export interface ActivityItem {
@@ -30,7 +30,7 @@ const ALARM_STATE: Record<string, string> = {
 export async function loadActivity(p: CasaPanel): Promise<ActivityItem[] | 'error'> {
   const hass = p.hass!;
   const motion = p.devices.filter((d) => kindOf(hass, d.entity) === 'motion').map((d) => d.entity);
-  const ids = [...new Set([p.config.alarm, ...(p.config.openings || []), ...motion].filter(Boolean) as string[])];
+  const ids = [...new Set([p.config.alarm, ...entityIds(p.config.openings), ...motion].filter(Boolean) as string[])];
   if (!ids.length) return [];
   const start = new Date();
   start.setHours(0, 0, 0, 0);
@@ -44,7 +44,7 @@ export async function loadActivity(p: CasaPanel): Promise<ActivityItem[] | 'erro
       .filter((r) => r.entity_id && r.state)
       .map((r) => {
         const id = r.entity_id!;
-        const name = nameOf(hass, id, r.name);
+        const name = labelOf(hass, p.config, id);
         let text: string;
         if (id === p.config.alarm) text = `Allarme ${ALARM_STATE[r.state!] || r.state}`;
         else if (kindOf(hass, id) === 'motion') text = r.state === 'on' ? `Movimento: ${name}` : '';
@@ -61,9 +61,9 @@ export async function loadActivity(p: CasaPanel): Promise<ActivityItem[] | 'erro
 
 export function renderSecurity(p: CasaPanel) {
   const hass = p.hass!;
-  const cams = p.config.cameras || p.devices.filter((d) => kindOf(hass, d.entity) === 'camera').map((d) => d.entity);
+  const cams = p.config.cameras ? entityIds(p.config.cameras) : p.devices.filter((d) => kindOf(hass, d.entity) === 'camera').map((d) => d.entity);
   const roomOf = (id: string) => p.devices.find((d) => d.entity === id)?.room;
-  const openCount = (p.config.openings || []).filter((id) => hass.states[id]?.state === 'on').length;
+  const openCount = entityIds(p.config.openings).filter((id) => hass.states[id]?.state === 'on').length;
   const alarm = p.config.alarm ? hass.states[p.config.alarm] : undefined;
 
   return html`
@@ -79,7 +79,7 @@ export function renderSecurity(p: CasaPanel) {
       <div class="main">
         ${cams.length
           ? html`<div class="grid" style="grid-template-columns: repeat(auto-fill, minmax(min(100%, 280px), 1fr))">
-              ${cams.map((id) => cameraImage(p, id, nameOf(hass, id), roomOf(id)))}
+              ${cams.map((id) => cameraImage(p, id, labelOf(hass, p.config, id), roomOf(id)))}
             </div>`
           : html`<div class="glass empty">Nessuna telecamera configurata.</div>`}
         <div class="glass panel">

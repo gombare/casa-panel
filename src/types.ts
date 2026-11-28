@@ -80,8 +80,9 @@ export interface PanelConfig {
   weather?: string;
   alarm?: string;
   energy?: EnergyConfig;
-  openings?: string[];
-  cameras?: string[];
+  /** Sensori di apertura: entity_id oppure { entity, name } per dare un nome leggibile. */
+  openings?: (DeviceConfig | string)[];
+  cameras?: (DeviceConfig | string)[];
   scenes?: SceneConfig[];
   /** Elenco di automazioni da mostrare, oppure "all" per mostrarle tutte. */
   automations?: string[] | 'all';

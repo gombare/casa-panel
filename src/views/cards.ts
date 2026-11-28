@@ -5,6 +5,8 @@ import {
   brightnessPct,
   canToggle,
   domainOf,
+  entityIds,
+  labelOf,
   fmtKwh,
   fmtPower,
   fmtTemp,
@@ -332,7 +334,7 @@ export function alarmCard(p: CasaPanel) {
 
 export function openingsCard(p: CasaPanel) {
   const hass = p.hass!;
-  const ids = p.config.openings || [];
+  const ids = entityIds(p.config.openings);
   if (!ids.length) return nothing;
   const open = ids.filter((id) => hass.states[id]?.state === 'on').length;
   return html`<div class="glass panel">
@@ -346,7 +348,7 @@ export function openingsCard(p: CasaPanel) {
         const state = !e ? 'non trovato' : isUnavailable(e) ? 'non raggiungibile' : e.state === 'on' ? 'Aperta' : 'Chiusa';
         const color = e?.state === 'on' ? 'var(--warn)' : isUnavailable(e) ? 'var(--ink-2)' : 'var(--ok)';
         return html`<div class="item">
-          <span>${nameOf(hass, id)}</span>
+          <span>${labelOf(hass, p.config, id)}</span>
           <span class="r"><span class="dot" style="background: ${color}"></span>${state}</span>
         </div>`;
       })}

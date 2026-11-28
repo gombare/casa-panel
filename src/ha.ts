@@ -301,6 +301,21 @@ export function devicesOf(hass: Hass, config: PanelConfig): Device[] {
 
 export const roomIdOf = (room: RoomConfig, i: number) => room.id || `stanza-${i}`;
 
+/** Normalizza un elenco di entity_id o { entity, name } in solo entity_id. */
+export const entityIds = (list?: (DeviceConfig | string)[]) => (list || []).map((d) => (typeof d === 'string' ? d : d.entity));
+
+/** Nome da mostrare: quello dato in configurazione (stanze, aperture, telecamere, scene), altrimenti il friendly_name. */
+export function labelOf(hass: Hass, config: PanelConfig, entityId: string): string {
+  const all: (DeviceConfig | string)[] = [
+    ...(config.openings || []),
+    ...(config.cameras || []),
+    ...(config.scenes || []),
+    ...(config.rooms || []).flatMap((r) => r.devices || []),
+  ];
+  for (const d of all) if (typeof d !== 'string' && d.entity === entityId && d.name) return d.name;
+  return nameOf(hass, entityId);
+}
+
 // ---------- azioni ----------
 
 /** Accende o spegne un dispositivo. Restituisce il messaggio per il toast. */

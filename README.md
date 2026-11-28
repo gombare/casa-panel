@@ -18,7 +18,7 @@ Ogni azione mostra una conferma in basso; se Home Assistant risponde con un erro
 
 ## Installazione
 
-1. Scarica `casa-panel.js` dall'ultima [release](../../releases) (oppure compilalo, vedi sotto).
+1. Scarica [`dist/casa-panel.js`](dist/casa-panel.js) (oppure compilalo, vedi sotto).
 2. Copialo in `/config/www/casa-panel/casa-panel.js` (con l'add-on *File editor* o *Samba*). La cartella `www` corrisponde all'indirizzo `/local/`.
 3. Aggiungi a `configuration.yaml` la sezione `panel_custom` di [`examples/configuration.yaml`](examples/configuration.yaml), con i tuoi entity_id.
 4. Riavvia Home Assistant. Nella barra laterale compare **Casa**.
@@ -38,7 +38,7 @@ Tutto sta sotto `config:` nel blocco `panel_custom`. Nessuna chiave è obbligato
 | `weather` | Entità `weather.*`. Le previsioni arrivano in automatico. |
 | `alarm` | Entità `alarm_control_panel.*` (ad esempio Alarmo). Se l'allarme chiede un codice, compare il campo per inserirlo. |
 | `energy` | Sensori del fotovoltaico e dei consumi, vedi l'esempio. Le unità (W, kW, Wh, kWh) vengono convertite da sole. |
-| `openings` | Sensori di apertura `binary_sensor.*` per la lista porte e finestre e per il registro eventi. |
+| `openings` | Sensori di apertura `binary_sensor.*` per la lista porte e finestre e per il registro eventi. Ogni voce può essere un entity_id o `{ entity, name }` per darle un nome leggibile. |
 | `cameras` | Telecamere per la sezione Sicurezza; se manca usa quelle elencate nelle stanze. |
 | `scenes` | Scene, script o pulsanti da avviare con un tocco. |
 | `automations` | `all` oppure un elenco di `automation.*`. |
