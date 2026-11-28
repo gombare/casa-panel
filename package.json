@@ -1,7 +1,7 @@
 {
   "name": "casa-panel",
   "version": "0.1.0",
-  "description": "Pannello personalizzato per Home Assistant: stanze, energia, sicurezza e automazioni in un'unica vista a vetro satinato.",
+  "description": "A frosted-glass Home Assistant panel: rooms, devices, energy, security and automations.",
   "type": "module",
   "license": "MIT",
   "scripts": {

@@ -90,7 +90,7 @@ for (const [id, name, state, last] of [
   add(ent(id, state, { friendly_name: name, last_triggered: last ? ago(last) : null }));
 }
 add(ent('script.esco', 'off', { friendly_name: 'Esco' }));
-add(ent('sensor.kinboard_menu', 'Pranzo: Pesce · Cena: Formaggio', { friendly_name: 'Kinboard menu' }));
+add(ent('sensor.kinboard_menu', 'Pranzo: Pasta al pomodoro · Cena: Minestrone', { friendly_name: 'Menù' }));
 add(ent('person.alex', 'home', { friendly_name: 'Alex' }));
 add(ent('sensor.tablet_batteria', '64', { unit_of_measurement: '%', device_class: 'battery' }));
 add(ent('binary_sensor.tablet_connesso', 'on', { device_class: 'plug' }));
@@ -104,7 +104,7 @@ add(ent('binary_sensor.lavastoviglie_sale', 'on', { device_class: 'problem', fri
 const todo = [
   { uid: '1', summary: 'Latte', status: 'needs_action' },
   { uid: '2', summary: 'Pane', status: 'needs_action' },
-  { uid: '3', summary: 'Cibo gatti', status: 'completed' },
+  { uid: '3', summary: 'Detersivo', status: 'completed' },
 ];
 const syncTodo = () => add(ent('todo.shopping_list', String(todo.filter((t) => t.status === 'needs_action').length), { friendly_name: 'Spesa' }));
 syncTodo();

@@ -1,33 +1,43 @@
 # casa-panel
 
-Pannello personalizzato per [Home Assistant](https://www.home-assistant.io/): stanze, dispositivi, energia, sicurezza e automazioni in un'unica interfaccia a vetro satinato, pensata prima per il telefono e poi per un tablet a muro.
+A custom panel for [Home Assistant](https://www.home-assistant.io/): rooms, devices, energy, security and automations in one frosted-glass interface, designed for the phone first and for a wall tablet second.
 
-Compare come voce nella barra laterale di Home Assistant e usa il suo login: niente token da gestire, funziona anche dentro l'app Home Assistant.
+It shows up as an entry in the Home Assistant sidebar and uses Home Assistant's own login: there are no tokens to manage, and it works inside the Home Assistant companion app too.
 
-## Cosa c'è
+![The panel on a wall tablet](docs/tablet.png)
 
-| Sezione | Contenuto |
+| Home | Devices | Energy | Security |
+| --- | --- | --- | --- |
+| ![Home](docs/phone-casa.png) | ![Devices](docs/phone-dispositivi.png) | ![Energy](docs/phone-energia.png) | ![Security](docs/phone-sicurezza.png) |
+
+*Screenshots from the built-in demo, with made-up data.*
+
+> The interface is in Italian for now. The configuration keys and this guide are in English.
+
+## Features
+
+| Section | What it shows |
 | --- | --- |
-| **Casa** | Una scheda per stanza: clima in grande (temperatura e modalità), card dei dispositivi colorate quando sono accese, luminosità delle luci, tapparelle e porta del garage, telecamere, scene. Di lato: fotovoltaico, meteo con previsioni, allarme, porte e finestre. |
-| **Dispositivi** | Tutti i dispositivi in una griglia, filtrabili per stanza, con stato e consumo. |
-| **Energia** | Consumo, produzione e scambio con la rete in tempo reale, grafico degli ultimi 7 giorni dalle statistiche di Home Assistant, quota coperta dal sole, chi sta consumando. |
-| **Sicurezza** | Immagini delle telecamere (aggiornate ogni 10 secondi), modalità dell'allarme, porte e finestre, eventi di oggi dal registro. |
-| **Automazioni** | Scene, elenco delle automazioni con ultima esecuzione, attiva/disattiva ed esecuzione manuale. |
+| **Casa** (home) | One tab per room: the climate entity front and centre (temperature and mode), device cards that light up when on, light brightness, covers and garage doors, cameras, scenes. On the side: solar production, weather with forecast, shopping list, alarm, doors and windows. Alerts appear at the top only when something needs attention. |
+| **Dispositivi** (devices) | Every device in one grid, filterable by room, with state and power draw. Above it, the house's screens (wall tablet, e-reader…) with battery, screen state and last check-in. |
+| **Energia** (energy) | Live consumption, production and grid exchange, the last 7 days from Home Assistant's statistics, the share covered by solar, and what is drawing power right now. |
+| **Sicurezza** (security) | Camera snapshots (refreshed every 10 seconds), alarm modes, doors and windows, and today's events from the logbook. |
+| **Automazioni** (automations) | Scenes, plus every automation with its last run, an on/off switch and a run-now button. |
 
-Ogni azione mostra una conferma in basso; se Home Assistant risponde con un errore, lo vedi lì.
+Every action shows a confirmation at the bottom of the screen; if Home Assistant returns an error, you see it there.
 
-## Installazione
+## Installation
 
-1. Scarica [`dist/casa-panel.js`](dist/casa-panel.js) (oppure compilalo, vedi sotto).
-2. Copialo in `/config/www/casa-panel/casa-panel.js` (con l'add-on *File editor* o *Samba*). La cartella `www` corrisponde all'indirizzo `/local/`.
-3. Aggiungi a `configuration.yaml` la sezione `panel_custom` di [`examples/configuration.yaml`](examples/configuration.yaml), con i tuoi entity_id.
-4. Riavvia Home Assistant. Nella barra laterale compare **Casa**.
+1. Download [`dist/casa-panel.js`](dist/casa-panel.js), or build it yourself (see below).
+2. Copy it to `/config/www/casa-panel/casa-panel.js`, for example with the *File editor* or *Samba* add-on. The `www` folder is served at `/local/`.
+3. Add the `panel_custom` block from [`examples/configuration.yaml`](examples/configuration.yaml) to your `configuration.yaml`, with your own entity IDs.
+4. Restart Home Assistant. **Casa** appears in the sidebar.
 
-Dopo ogni aggiornamento del file cambia il numero in `?v=` dentro `module_url`, altrimenti il browser continua a usare la versione vecchia.
+Home Assistant tells browsers to cache files in `/local/` for a month: after every update, change the `?v=` number in `module_url` and restart, or browsers keep the old version.
 
-### Più pannelli con la stessa configurazione
+### Several panels, one configuration
 
-Puoi registrare il pannello più volte, ad esempio uno per il telefono e uno per il tablet a muro, riusando la configurazione con un'ancora YAML:
+You can register the panel more than once, for example one for the phone and one for a wall tablet, and share the configuration with a YAML anchor:
 
 ```yaml
 panel_custom:
@@ -36,8 +46,8 @@ panel_custom:
     sidebar_title: Casa
     module_url: /local/casa-panel/casa-panel.js?v=1
     config: &casa
-      title: Casa
-      # … stanze, allarme, meteo …
+      title: Home
+      # … rooms, alarm, weather …
   - name: casa-panel
     url_path: pannello
     sidebar_title: Pannello
@@ -48,61 +58,61 @@ panel_custom:
       return_after: 120
 ```
 
-Ogni pannello ricorda separatamente l'ultima sezione e stanza aperte.
+Each panel remembers its own last section and room.
 
-Sul tablet a muro apri il pannello con `?kiosk` in fondo all'indirizzo (ad esempio `http://192.168.1.10/pannello?kiosk`): la barra laterale di Home Assistant viene nascosta su quel dispositivo.
+On a wall tablet, open the panel with `?kiosk` at the end of the address (for example `http://192.168.1.10/pannello?kiosk`): the Home Assistant sidebar is then hidden on that device.
 
-## Configurazione
+## Configuration
 
-Tutto sta sotto `config:` nel blocco `panel_custom`. Nessuna chiave è obbligatoria: le sezioni senza dati mostrano un messaggio che spiega cosa aggiungere.
+Everything goes under `config:` in the `panel_custom` block. No key is required: a section without data shows a message explaining what to add.
 
-| Chiave | Descrizione |
+| Key | Description |
 | --- | --- |
-| `title`, `subtitle` | Titolo e sottotitolo in alto. |
-| `clock` | `true` mostra ora e data al posto del titolo: pensato per il tablet a muro. |
-| `menu` | Sensore con il menù del giorno, mostrato sotto il titolo o la data. |
-| `people` | Persone (`person.*`) mostrate in alto come a casa o fuori. |
-| `alerts` | Avvisi che compaiono solo quando servono. Ogni voce ha `entity`, `text`, e `state` oppure `state_not` (uno stato o un elenco); facoltativi `detail` (entità il cui valore va accanto al testo) e `level: warn`. Senza `state` né `state_not` l'avviso compare quando l'entità è `on`. |
-| `screens` | Schermi di casa (tablet a muro, Kindle…), mostrati in cima a Dispositivi. Ogni voce: `name`, `kind` (`tablet` o `kindle`), e a scelta `battery`, `charging`, `screen` (switch), `page`, `reload` (button), `last_seen` (timestamp), `stale_after` (minuti, predefinito 60), `quiet_hours` (es. `[23, 7]`). |
-| `todo` | Lista `todo.*` da vedere e modificare, ad esempio la spesa: entity_id o `{ entity, name }`. |
-| `start_view`, `start_room` | Sezione (`casa`, `dispositivi`, `energia`, `sicurezza`, `automazioni`) e stanza con cui si apre il pannello. |
-| `return_after` | Secondi senza tocchi dopo cui il pannello torna a sezione e stanza iniziali. |
-| `accent` | Colore principale (card accese, pulsanti attivi). |
-| `background` | Immagine dietro al vetro, ad esempio una foto del soggiorno in `/local/casa-panel/sfondo.jpg`. |
-| `blur` | `false` disattiva la sfocatura del vetro, utile su tablet poco potenti. |
-| `weather` | Entità `weather.*`. Le previsioni arrivano in automatico. |
-| `alarm` | Entità `alarm_control_panel.*` (ad esempio Alarmo). Se l'allarme chiede un codice, compare il campo per inserirlo. |
-| `energy` | Sensori del fotovoltaico e dei consumi, vedi l'esempio. Le unità (W, kW, Wh, kWh) vengono convertite da sole. |
-| `openings` | Sensori di apertura `binary_sensor.*` per la lista porte e finestre e per il registro eventi. Ogni voce può essere un entity_id o `{ entity, name }` per darle un nome leggibile. |
-| `cameras` | Telecamere per la sezione Sicurezza; se manca usa quelle elencate nelle stanze. |
-| `scenes` | Scene, script o pulsanti da avviare con un tocco. Con `confirm: "Testo?"` serve un secondo tocco per confermare. |
-| `automations` | `all` oppure un elenco di `automation.*`. |
-| `rooms` | Le stanze: `name`, `climate` facoltativo e `devices`. Un dispositivo può essere un entity_id o un oggetto con `entity`, `name` e `power` (sensore di potenza da mostrare). |
+| `title`, `subtitle` | Title and subtitle at the top. |
+| `clock` | `true` shows the time and date instead of the title, for a wall tablet. |
+| `menu` | A sensor with today's meal plan, shown under the title or the date. |
+| `people` | People (`person.*`) shown at the top as home or away. |
+| `alerts` | Alerts that appear only when needed. Each entry has `entity`, `text`, and `state` or `state_not` (one state or a list); optionally `detail` (an entity whose value is shown next to the text) and `level: warn`. Without `state` or `state_not`, the alert shows while the entity is `on`. |
+| `screens` | The house's screens (wall tablet, e-reader…), shown at the top of Devices. Each entry: `name`, `kind` (`tablet` or `kindle`), and optionally `battery`, `charging`, `screen` (a switch), `page`, `reload` (a button), `last_seen` (a timestamp sensor), `stale_after` (minutes, default 60), `quiet_hours` (for example `[23, 7]`). |
+| `todo` | A `todo.*` list to view and edit, such as the shopping list: an entity ID or `{ entity, name }`. |
+| `start_view`, `start_room` | The section (`casa`, `dispositivi`, `energia`, `sicurezza`, `automazioni`) and room the panel opens on. |
+| `return_after` | Seconds without a touch after which the panel goes back to its start section and room. |
+| `accent` | Main colour (cards that are on, active buttons). |
+| `background` | An image behind the glass, for example a photo of your living room in `/local/casa-panel/background.jpg`. |
+| `blur` | `false` turns off the glass blur, useful on slow tablets. |
+| `weather` | A `weather.*` entity. The forecast is loaded automatically. |
+| `alarm` | An `alarm_control_panel.*` entity (for example Alarmo). If the alarm needs a code, a field appears to enter it. |
+| `energy` | Solar and consumption sensors, see the example. Units (W, kW, Wh, kWh) are converted automatically. |
+| `openings` | Door and window `binary_sensor.*` entities for the openings list and the event log. Each entry can be an entity ID or `{ entity, name }` to give it a readable name. |
+| `cameras` | Cameras for the Security section; when missing, the cameras listed in the rooms are used. |
+| `scenes` | Scenes, scripts or buttons to run with one tap. With `confirm: "Text?"` a second tap is needed. |
+| `automations` | `all`, or a list of `automation.*` entities. |
+| `rooms` | The rooms: `name`, an optional `climate`, and `devices`. A device can be an entity ID or an object with `entity`, `name` and `power` (a power sensor to show). |
 
-Domini supportati nelle stanze: `light`, `switch`, `input_boolean`, `fan`, `media_player`, `cover`, `climate`, `camera`, `lock`, `binary_sensor`, `sensor`, `scene`, `script`, `button`.
+Supported domains in rooms: `light`, `switch`, `input_boolean`, `fan`, `media_player`, `cover`, `climate`, `camera`, `lock`, `binary_sensor`, `sensor`, `scene`, `script`, `button`.
 
-## Sviluppo
+## Development
 
-Serve Node 20 o più recente.
+Requires Node 20 or newer.
 
 ```bash
 npm install
-npm run dev     # demo con un Home Assistant finto su http://localhost:5173
-npm run build   # crea dist/casa-panel.js
+npm run dev     # demo with a simulated Home Assistant at http://localhost:5173
+npm run build   # builds dist/casa-panel.js
 ```
 
-La demo (`dev/`) simula stati, servizi, statistiche, registro e previsioni, così l'interfaccia si sviluppa senza toccare la casa vera. `dev/demo-config.ts` ha la stessa forma del blocco `config` in YAML.
+The demo (`dev/`) simulates states, services, statistics, logbook and forecasts, so you can work on the interface without touching a real house. Add `?tablet` to the demo address to see the wall-tablet layout. `dev/demo-config.ts` has the same shape as the YAML `config` block.
 
-Struttura:
+Layout:
 
 ```
-src/casa-panel.ts      elemento principale, navigazione, toast
-src/ha.ts              lettura degli stati, testi in italiano, azioni
-src/views/             le cinque sezioni e le card condivise
-src/styles.ts          stile a vetro
-dev/                   demo con Home Assistant simulato
+src/casa-panel.ts      main element, navigation, notifications
+src/ha.ts              reading states, Italian labels, actions
+src/views/             the five sections and the shared cards
+src/styles.ts          the glass style
+dev/                   demo with a simulated Home Assistant
 ```
 
-## Licenza
+## License
 
 MIT

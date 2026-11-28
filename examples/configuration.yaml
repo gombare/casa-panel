@@ -1,98 +1,136 @@
-# Esempio da incollare in configuration.yaml.
-# Gli entity_id sono di esempio: sostituiscili con i tuoi
-# (Impostazioni → Dispositivi e servizi → Entità).
+# Example to paste into configuration.yaml.
+# The entity IDs are examples: replace them with yours
+# (Settings → Devices & services → Entities).
 
 panel_custom:
+  # Phone panel
   - name: casa-panel
     url_path: casa
     sidebar_title: Casa
     sidebar_icon: mdi:home-variant
-    module_url: /local/casa-panel/casa-panel.js?v=0.1.0
-    config:
-      title: Casa
-      subtitle: Casa demo
+    module_url: /local/casa-panel/casa-panel.js?v=1
+    config: &casa
+      title: Home
+      subtitle: Our house
       accent: "#f2c14e"
-      # background: /local/casa-panel/sfondo.jpg   # foto dietro al vetro, opzionale
-      # blur: false                                # disattiva la sfocatura su tablet lenti
+      # background: /local/casa-panel/background.jpg   # photo behind the glass, optional
+      # blur: false                                    # turns off the blur on slow tablets
 
-      weather: weather.forecast_casa
+      weather: weather.forecast_home
       alarm: alarm_control_panel.alarmo
+      menu: sensor.meal_plan                 # optional: today's meals, shown under the title
+      people:
+        - person.alex
+      todo:
+        entity: todo.shopping_list
+        name: Shopping
 
       energy:
-        peak: "3,3 kWp"
-        solar_power: sensor.sma_potenza          # potenza istantanea del fotovoltaico
-        house_power: sensor.casa_potenza         # potenza assorbita dalla casa
-        # grid_power: sensor.rete_potenza        # positivo = prelievo; se manca è casa - sole
-        solar_today: sensor.sma_energia_oggi
-        house_today: sensor.casa_energia_oggi
-        solar_total: sensor.sma_energia_totale   # contatori cumulativi per il grafico 7 giorni
-        house_total: sensor.casa_energia_totale
+        peak: "3.3 kWp"
+        solar_power: sensor.solar_power        # live solar production
+        house_power: sensor.house_power        # live house consumption
+        # grid_power: sensor.grid_power        # positive = drawing from the grid; if missing: house - solar
+        solar_today: sensor.solar_energy_today
+        house_today: sensor.house_energy_today
+        solar_total: sensor.solar_energy_total # cumulative meters, for the 7-day chart
+        house_total: sensor.house_energy_total
+
+      alerts:
+        - entity: sensor.dishwasher_status
+          state: running
+          text: Dishwasher running
+          detail: sensor.dishwasher_time_remaining
+        - entity: binary_sensor.dishwasher_salt
+          text: Dishwasher needs salt
+          level: warn
+
+      screens:
+        - name: Wall tablet
+          kind: tablet
+          battery: sensor.wall_tablet_battery
+          charging: binary_sensor.wall_tablet_plugged_in
+          screen: switch.wall_tablet_screen
+          page: sensor.wall_tablet_current_page
+          reload: button.wall_tablet_load_start_url
+        - name: Fridge e-reader
+          kind: kindle
+          battery: sensor.kinboard_battery
+          last_seen: sensor.kinboard_last_update
+          quiet_hours: [23, 7]
 
       openings:
-        - binary_sensor.porta_ingresso
-        - binary_sensor.finestra_salotto
-        - binary_sensor.portafinestra_cucina
-        - binary_sensor.portafinestra_bagno
+        - entity: binary_sensor.front_door
+          name: Front door
+        - entity: binary_sensor.living_room_window
+          name: Living room window
+        - entity: binary_sensor.kitchen_door
+          name: Kitchen door
 
       cameras:
-        - camera.tapo_soggiorno
-        - camera.tapo_garage
-        - camera.baseus_terrazzo
+        - entity: camera.living_room
+          name: Living room
+        - entity: camera.garage
+          name: Garage
 
       scenes:
-        - entity: script.esco
-          name: Esco
-        - entity: script.buonanotte
-          name: Buonanotte
-        - entity: scene.film
-          name: Film
+        - entity: script.leaving
+          name: Leaving
+        - entity: script.good_night
+          name: Good night
+          confirm: Turn everything off?
+        - entity: scene.movie
+          name: Movie
 
-      automations: all   # oppure un elenco di automation.*
+      automations: all   # or a list of automation.*
 
       rooms:
-        - id: soggiorno
-          name: Soggiorno
-          climate: climate.bosch_soggiorno
+        - id: living
+          name: Living room
+          climate: climate.living_room
           devices:
-            - entity: light.soggiorno
-              name: Luce soggiorno
-            - entity: media_player.tv_philips
-              name: TV Philips
-            - binary_sensor.finestra_salotto
-            - camera.tapo_soggiorno
+            - entity: light.living_room
+              name: Ceiling light
+            - entity: media_player.tv
+              name: TV
+            - entity: binary_sensor.living_room_window
+              name: Window
+            - camera.living_room
 
-        - id: cucina
-          name: Cucina
+        - id: kitchen
+          name: Kitchen
           devices:
-            - entity: light.faretti_cucina
-              name: Faretti
-            - entity: light.tavolo_cucina
-              name: Luce tavolo
-            - entity: switch.lavastoviglie
-              name: Lavastoviglie
-              power: sensor.lavastoviglie_potenza
-            - binary_sensor.portafinestra_cucina
+            - entity: light.kitchen_spots
+              name: Spotlights
+            - entity: switch.dishwasher
+              name: Dishwasher
+              power: sensor.dishwasher_power
+            - entity: binary_sensor.kitchen_door
+              name: Door
 
-        - id: studio
-          name: Studio
+        - id: office
+          name: Office
           devices:
-            - entity: switch.ciabatta_meross
-              name: Ciabatta Meross
-              power: sensor.ciabatta_meross_potenza
+            - entity: light.office
+              name: Desk light
+            - entity: switch.office_monitor
+              name: Monitor
+              power: sensor.office_monitor_power
 
-        - id: notte
-          name: Zona notte
+        - id: outside
+          name: Garage and terrace
           devices:
-            - entity: light.scale
-              name: Luce scale
-            - entity: light.cameretta
-              name: Luce cameretta
-            - binary_sensor.portafinestra_bagno
+            - entity: cover.garage_door
+              name: Garage door
+            - camera.garage
 
-        - id: esterni
-          name: Garage e terrazzo
-          devices:
-            - entity: cover.porta_garage
-              name: Porta garage
-            - camera.tapo_garage
-            - camera.baseus_terrazzo
+  # Wall-tablet panel: same configuration, with a clock and an automatic return
+  # to the start screen. Open it on the tablet as /pannello?kiosk to hide the sidebar.
+  - name: casa-panel
+    url_path: pannello
+    sidebar_title: Pannello
+    sidebar_icon: mdi:tablet-dashboard
+    module_url: /local/casa-panel/casa-panel.js?v=1
+    config:
+      <<: *casa
+      clock: true
+      return_after: 120
