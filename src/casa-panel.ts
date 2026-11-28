@@ -9,14 +9,26 @@ import { renderDevices } from './views/devices';
 import { renderEnergy, loadWeek, type WeekDay } from './views/energy';
 import { renderSecurity, loadActivity, type ActivityItem } from './views/security';
 import { renderAutomations } from './views/automations';
+import { locale, setLanguage, t } from './i18n';
 
-const VIEWS: { id: ViewId; name: string; icon: IconName }[] = [
-  { id: 'casa', name: 'Casa', icon: 'home' },
-  { id: 'dispositivi', name: 'Dispositivi', icon: 'plug' },
-  { id: 'energia', name: 'Energia', icon: 'bolt' },
-  { id: 'sicurezza', name: 'Sicurezza', icon: 'shield' },
-  { id: 'automazioni', name: 'Automazioni', icon: 'sliders' },
+const VIEWS: { id: ViewId; name: () => string; icon: IconName }[] = [
+  { id: 'casa', name: () => t.navHome, icon: 'home' },
+  { id: 'dispositivi', name: () => t.navDevices, icon: 'plug' },
+  { id: 'energia', name: () => t.navEnergy, icon: 'bolt' },
+  { id: 'sicurezza', name: () => t.navSecurity, icon: 'shield' },
+  { id: 'automazioni', name: () => t.navAutomations, icon: 'sliders' },
 ];
+
+/** English names accepted for `start_view`, next to the original ids. */
+const VIEW_ALIAS: Record<string, ViewId> = {
+  home: 'casa',
+  devices: 'dispositivi',
+  energy: 'energia',
+  security: 'sicurezza',
+  automations: 'automazioni',
+};
+const startView = (v?: string): ViewId =>
+  VIEW_ALIAS[v || ''] || (VIEWS.some((x) => x.id === v) ? (v as ViewId) : 'casa');
 
 const remember = (key: string, value?: string): string | null => {
   try {
@@ -109,7 +121,7 @@ export class CasaPanel extends LitElement {
     if (changed.has('panel') && this.panel && !this.started) {
       this.started = true;
       const c = this.config;
-      this.view = (remember(this.key('view')) as ViewId) || c.start_view || 'casa';
+      this.view = startView(remember(this.key('view')) || c.start_view);
       this.room = remember(this.key('room')) || c.start_room || '';
       // Con ?kiosk nell'indirizzo (tablet a muro) nasconde la barra laterale di Home Assistant.
       if (new URLSearchParams(location.search).has('kiosk')) {
@@ -170,7 +182,7 @@ export class CasaPanel extends LitElement {
       const msg = await fn();
       if (msg) this.notify(msg);
     } catch (err: any) {
-      this.notify(`Non riuscito: ${err?.message || err}`, true);
+      this.notify(t.failed(err?.message || err), true);
     }
   }
 
@@ -181,7 +193,7 @@ export class CasaPanel extends LitElement {
     window.clearTimeout(this.idleTimer);
     this.idleTimer = window.setTimeout(() => {
       const c = this.config;
-      this.view = c.start_view || 'casa';
+      this.view = startView(c.start_view);
       if (c.start_room) this.room = c.start_room;
       this.deviceFilter = 'tutte';
       window.scrollTo?.({ top: 0 });
@@ -235,26 +247,26 @@ export class CasaPanel extends LitElement {
     const hass = this.hass!;
     const solar = watts(hass, c.energy?.solar_power);
     const alarm = c.alarm ? hass.states[c.alarm] : undefined;
-    const alarmText: Record<string, [string, string]> = {
-      disarmed: ['spento', 'var(--ink-2)'],
-      armed_home: ['in casa', 'var(--ok)'],
-      armed_night: ['notte', 'var(--ok)'],
-      armed_away: ['fuori', 'var(--warn)'],
-      armed_vacation: ['vacanza', 'var(--warn)'],
-      arming: ['in attivazione', 'var(--accent)'],
-      pending: ['in attesa', 'var(--accent)'],
-      triggered: ['SCATTATO', '#ff5a4f'],
+    const alarmColor: Record<string, string> = {
+      armed_home: 'var(--ok)',
+      armed_night: 'var(--ok)',
+      armed_away: 'var(--warn)',
+      armed_vacation: 'var(--warn)',
+      arming: 'var(--accent)',
+      pending: 'var(--accent)',
+      triggered: '#ff5a4f',
     };
-    const [aLabel, aColor] = alarm ? alarmText[alarm.state] || [alarm.state, 'var(--ink-2)'] : ['', ''];
+    const aLabel = alarm ? t.alarmShort[alarm.state] || alarm.state : '';
+    const aColor = alarm ? alarmColor[alarm.state] || 'var(--ink-2)' : '';
     return html`<header>
       <div class="brand">
         ${this.narrow
-          ? html`<button class="icon-btn" aria-label="Apri il menu di Home Assistant" @click=${this.toggleMenu}>
+          ? html`<button class="icon-btn" aria-label=${t.openMenu} @click=${this.toggleMenu}>
               ${icon('menu', 20)}
             </button>`
           : nothing}
         ${c.clock ? this.renderClock() : html`<div>
-              <h1>${c.title || 'Casa'}</h1>
+              <h1>${c.title || t.defaultTitle}</h1>
               ${c.subtitle ? html`<p>${c.subtitle}</p>` : nothing}
               ${this.renderMenu()}
             </div>`}
@@ -264,19 +276,19 @@ export class CasaPanel extends LitElement {
           const e = hass.states[id];
           if (!e) return nothing;
           const home = e.state === 'home';
-          const where = home ? 'a casa' : e.state === 'not_home' ? 'fuori' : e.state;
+          const where = home ? t.personHome : e.state === 'not_home' ? t.personAway : e.state;
           return html`<div class="pill">
             <span class="dot" style="background: ${home ? 'var(--ok)' : 'var(--ink-2)'}"></span>${e.attributes.friendly_name || id} ${where}
           </div>`;
         })}
         ${solar !== undefined
           ? html`<div class="pill" style="color: var(--ink)">
-              <span style="color: var(--accent); display: flex">${icon('sun', 18)}</span>${solar >= 10 ? `${fmtPower(solar)} dal sole` : 'Sole: niente'}
+              <span style="color: var(--accent); display: flex">${icon('sun', 18)}</span>${solar >= 10 ? t.fromSun(fmtPower(solar)) : t.noSun}
             </div>`
           : nothing}
         ${alarm && !isUnavailable(alarm)
           ? html`<button class="pill" @click=${() => this.setView('sicurezza')}>
-              <span class="dot" style="background: ${aColor}"></span>Allarme ${aLabel}
+              <span class="dot" style="background: ${aColor}"></span>${t.alarmPill(aLabel)}
             </button>`
           : nothing}
       </div>
@@ -293,8 +305,8 @@ export class CasaPanel extends LitElement {
   private renderClock() {
     void this.tick; // si aggiorna a ogni giro del timer
     const now = new Date();
-    const time = now.toLocaleTimeString('it-IT', { hour: '2-digit', minute: '2-digit' });
-    const d = now.toLocaleDateString('it-IT', { weekday: 'long', day: 'numeric', month: 'long' });
+    const time = now.toLocaleTimeString(locale(), { hour: '2-digit', minute: '2-digit' });
+    const d = now.toLocaleDateString(locale(), { weekday: 'long', day: 'numeric', month: 'long' });
     const date = d.charAt(0).toUpperCase() + d.slice(1);
     return html`<div class="clock">
       <h1>${time}</h1>
@@ -319,15 +331,16 @@ export class CasaPanel extends LitElement {
   }
 
   render() {
-    if (!this.hass) return html`<div class="page"><p class="empty">Connessione a Home Assistant…</p></div>`;
+    setLanguage(this.config?.language || this.hass?.locale?.language || this.hass?.language || navigator.language);
+    if (!this.hass) return html`<div class="page"><p class="empty">${t.connecting}</p></div>`;
     const bg = this.config.background;
     return html`
       <div class="bg ${bg ? 'photo' : ''}" style=${bg ? `background-image: url("${bg}")` : ''}></div>
       <div class="page">${this.renderHeader()} ${this.renderView()}</div>
-      <nav aria-label="Sezioni">
+      <nav aria-label=${t.sections}>
         ${VIEWS.map(
           (v) => html`<button aria-current=${this.view === v.id ? 'page' : 'false'} @click=${() => this.setView(v.id)}>
-            ${icon(v.icon, 20)}<span>${v.name}</span>
+            ${icon(v.icon, 20)}<span>${v.name()}</span>
           </button>`,
         )}
       </nav>

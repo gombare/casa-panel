@@ -8,11 +8,11 @@ It shows up as an entry in the Home Assistant sidebar and uses Home Assistant's 
 
 | Home | Devices | Energy | Security |
 | --- | --- | --- | --- |
-| ![Home](docs/phone-casa.png) | ![Devices](docs/phone-dispositivi.png) | ![Energy](docs/phone-energia.png) | ![Security](docs/phone-sicurezza.png) |
+| ![Home](docs/phone-home.png) | ![Devices](docs/phone-devices.png) | ![Energy](docs/phone-energy.png) | ![Security](docs/phone-security.png) |
 
 *Screenshots from the built-in demo, with made-up data.*
 
-> The interface is in Italian for now. The configuration keys and this guide are in English.
+> The interface is available in English and Italian and follows your Home Assistant language. Set `language` to force one.
 
 ## Features
 
@@ -69,13 +69,14 @@ Everything goes under `config:` in the `panel_custom` block. No key is required:
 | Key | Description |
 | --- | --- |
 | `title`, `subtitle` | Title and subtitle at the top. |
+| `language` | `en` or `it`. By default the panel uses the language of the Home Assistant user, and falls back to English. |
 | `clock` | `true` shows the time and date instead of the title, for a wall tablet. |
 | `menu` | A sensor with today's meal plan, shown under the title or the date. |
 | `people` | People (`person.*`) shown at the top as home or away. |
 | `alerts` | Alerts that appear only when needed. Each entry has `entity`, `text`, and `state` or `state_not` (one state or a list); optionally `detail` (an entity whose value is shown next to the text) and `level: warn`. Without `state` or `state_not`, the alert shows while the entity is `on`. |
 | `screens` | The house's screens (wall tablet, e-reader…), shown at the top of Devices. Each entry: `name`, `kind` (`tablet` or `kindle`), and optionally `battery`, `charging`, `screen` (a switch), `page`, `reload` (a button), `last_seen` (a timestamp sensor), `stale_after` (minutes, default 60), `quiet_hours` (for example `[23, 7]`). |
 | `todo` | A `todo.*` list to view and edit, such as the shopping list: an entity ID or `{ entity, name }`. |
-| `start_view`, `start_room` | The section (`casa`, `dispositivi`, `energia`, `sicurezza`, `automazioni`) and room the panel opens on. |
+| `start_view`, `start_room` | The section (`home`, `devices`, `energy`, `security`, `automations`) and the room ID the panel opens on. |
 | `return_after` | Seconds without a touch after which the panel goes back to its start section and room. |
 | `accent` | Main colour (cards that are on, active buttons). |
 | `background` | An image behind the glass, for example a photo of your living room in `/local/casa-panel/background.jpg`. |
@@ -101,17 +102,22 @@ npm run dev     # demo with a simulated Home Assistant at http://localhost:5173
 npm run build   # builds dist/casa-panel.js
 ```
 
-The demo (`dev/`) simulates states, services, statistics, logbook and forecasts, so you can work on the interface without touching a real house. Add `?tablet` to the demo address to see the wall-tablet layout. `dev/demo-config.ts` has the same shape as the YAML `config` block.
+The demo (`dev/`) simulates states, services, statistics, logbook and forecasts, so you can work on the interface without touching a real house. Add `?tablet` to the demo address to see the wall-tablet layout, and `?lang=en` or `?lang=it` to switch language. `dev/demo-config.ts` has the same shape as the YAML `config` block.
 
 Layout:
 
 ```
 src/casa-panel.ts      main element, navigation, notifications
-src/ha.ts              reading states, Italian labels, actions
+src/ha.ts              reading states, labels, actions
+src/i18n.ts            interface strings, one dictionary per language
 src/views/             the five sections and the shared cards
 src/styles.ts          the glass style
 dev/                   demo with a simulated Home Assistant
 ```
+
+## Translations
+
+All interface strings live in `src/i18n.ts`. To add a language, copy the `it` dictionary, translate it, and add it to `LANGUAGES` with its locale (for example `fr: { locale: 'fr-FR', strings: fr }`). TypeScript checks that no key is missing. Pull requests are welcome.
 
 ## License
 

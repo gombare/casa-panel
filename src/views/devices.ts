@@ -1,8 +1,9 @@
 import { html, nothing } from 'lit';
 import type { CasaPanel } from '../casa-panel';
 import { icon } from '../icons';
+import { t } from '../i18n';
 import {
-  KIND_LABEL,
+  kindLabel,
   canToggle,
   fmtPower,
   iconOf,
@@ -23,19 +24,15 @@ export function renderDevices(p: CasaPanel) {
   const shown = p.deviceFilter === 'tutte' ? all : all.filter((d) => d.roomId === p.deviceFilter);
   const active = all.filter((d) => isOn(hass, d.entity)).length;
   const offline = all.filter((d) => isUnavailable(hass.states[d.entity])).length;
-  const filters: [string, string][] = [['tutte', 'Tutte le stanze'], ...rooms.map((r, i) => [roomIdOf(r, i), r.name] as [string, string])];
+  const filters: [string, string][] = [['tutte', t.allRooms], ...rooms.map((r, i) => [roomIdOf(r, i), r.name] as [string, string])];
 
   return html`
     <div class="section-head">
-      <h2>Dispositivi</h2>
-      <span class="muted"
-        >${all.length} in ${rooms.length} ${rooms.length === 1 ? 'stanza' : 'stanze'} · ${active} attivi${offline
-          ? ` · ${offline} non raggiungibili`
-          : ''}</span
-      >
+      <h2>${t.navDevices}</h2>
+      <span class="muted">${t.devicesSummary(all.length, rooms.length, active, offline)}</span>
     </div>
     ${screensSection(p)}
-    <div class="chips" role="group" aria-label="Filtra per stanza">
+    <div class="chips" role="group" aria-label=${t.filterByRoom}>
       ${filters.map(
         ([id, name]) => html`<button
           class="chip"
@@ -60,12 +57,12 @@ export function renderDevices(p: CasaPanel) {
                 </span>
                 ${canToggle(hass, d.entity) ? switchButton(p, d.entity, d.name) : nothing}
                 ${k === 'action'
-                  ? html`<button class="run" @click=${() => p.act(() => runAction(hass, d.entity, d.name))}>Avvia</button>`
+                  ? html`<button class="run" @click=${() => p.act(() => runAction(hass, d.entity, d.name))}>${t.run}</button>`
                   : nothing}
               </div>
               <div>
                 <div class="name">${d.name}</div>
-                <div class="status">${d.room} · ${KIND_LABEL[k]}</div>
+                <div class="status">${d.room} · ${kindLabel(k)}</div>
               </div>
               <div class="meta">
                 <span class="muted">${statusOf(hass, d.entity)}</span>
@@ -74,6 +71,6 @@ export function renderDevices(p: CasaPanel) {
             </div>`;
           })}
         </div>`
-      : html`<div class="glass empty">Nessun dispositivo in questa stanza.</div>`}
+      : html`<div class="glass empty">${t.noDevicesHere}</div>`}
   `;
 }

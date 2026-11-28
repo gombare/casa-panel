@@ -1,13 +1,14 @@
 import { html, nothing } from 'lit';
 import type { CasaPanel } from '../casa-panel';
 import { roomIdOf, kindOf } from '../ha';
+import { t } from '../i18n';
 import { alarmCard, alertsCard, climateCard, deviceCard, openingsCard, scenesCard, solarCard, todoCard, weatherCard } from './cards';
 
 export function renderHome(p: CasaPanel) {
   const rooms = p.config.rooms || [];
   if (!rooms.length) {
     return html`<div class="glass empty">
-      Nessuna stanza configurata.<br />Aggiungi <code>rooms</code> nella configurazione del pannello (vedi il README).
+      ${t.noRooms}<br />${t.noRoomsHint}
     </div>`;
   }
   const current = p.roomId;
@@ -17,7 +18,7 @@ export function renderHome(p: CasaPanel) {
   const order = (k: string) => (k === 'camera' ? 3 : k === 'sensor' || k === 'opening' || k === 'motion' ? 2 : 1);
   const sorted = [...devices].sort((a, b) => order(kindOf(p.hass!, a.entity)) - order(kindOf(p.hass!, b.entity)));
   return html`
-    <div class="chips" role="group" aria-label="Stanze">
+    <div class="chips" role="group" aria-label=${t.rooms}>
       ${rooms.map((r, i) => {
         const id = roomIdOf(r, i);
         return html`<button class="chip" aria-pressed=${id === current ? 'true' : 'false'} @click=${() => p.setRoom(id)}>
@@ -30,8 +31,8 @@ export function renderHome(p: CasaPanel) {
         ${alertsCard(p)} ${room.climate ? climateCard(p, room.climate) : nothing}
         ${sorted.length
           ? html`<div class="grid">${sorted.map((d) => deviceCard(p, d))}</div>`
-          : html`<div class="glass empty">Nessun dispositivo in ${room.name}.</div>`}
-        ${scenesCard(p, 'Scene e controlli rapidi')}
+          : html`<div class="glass empty">${t.noDevicesIn(room.name)}</div>`}
+        ${scenesCard(p, t.scenesAndControls)}
       </div>
       <div class="side">${solarCard(p)} ${weatherCard(p)} ${todoCard(p)} ${alarmCard(p)} ${openingsCard(p)}</div>
     </div>

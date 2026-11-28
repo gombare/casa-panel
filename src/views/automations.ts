@@ -2,6 +2,7 @@ import { html } from 'lit';
 import type { CasaPanel } from '../casa-panel';
 import { icon } from '../icons';
 import { isUnavailable, nameOf, relTime, runAction } from '../ha';
+import { locale, t } from '../i18n';
 import { scenesCard } from './cards';
 
 export function renderAutomations(p: CasaPanel) {
@@ -11,14 +12,14 @@ export function renderAutomations(p: CasaPanel) {
     cfg === 'all' || cfg === undefined
       ? Object.keys(hass.states)
           .filter((id) => id.startsWith('automation.'))
-          .sort((a, b) => nameOf(hass, a).localeCompare(nameOf(hass, b), 'it'))
+          .sort((a, b) => nameOf(hass, a).localeCompare(nameOf(hass, b), locale()))
       : cfg;
   const active = ids.filter((id) => hass.states[id]?.state === 'on').length;
 
   return html`
     <div class="section-head">
-      <h2>Automazioni</h2>
-      <span class="muted">${ids.length ? `${active} attive su ${ids.length}` : ''}</span>
+      <h2>${t.automations}</h2>
+      <span class="muted">${ids.length ? t.activeOf(active, ids.length) : ''}</span>
     </div>
     ${scenesCard(p)}
     ${ids.length
@@ -30,12 +31,12 @@ export function renderAutomations(p: CasaPanel) {
             return html`<div class="glass auto ${isUnavailable(e) ? 'off-line' : ''}">
               <div class="txt">
                 <b>${name}</b>
-                <span class="muted">${!e ? `Entità ${id} non trovata` : `Ultima esecuzione: ${relTime(e.attributes.last_triggered)}`}</span>
+                <span class="muted">${!e ? t.entityMissing(id) : t.lastRun(relTime(e.attributes.last_triggered))}</span>
               </div>
               <div class="acts">
                 <button
                   class="icon-btn"
-                  aria-label="Esegui adesso: ${name}"
+                  aria-label=${t.runNow(name)}
                   ?disabled=${!e}
                   @click=${() => p.act(() => runAction(hass, id, name))}
                 >
@@ -44,12 +45,12 @@ export function renderAutomations(p: CasaPanel) {
                 <button
                   class="switch"
                   aria-pressed=${on ? 'true' : 'false'}
-                  aria-label="Attiva o disattiva: ${name}"
+                  aria-label=${t.toggleAutomation(name)}
                   ?disabled=${!e}
                   @click=${() =>
                     p.act(async () => {
                       await hass.callService('automation', on ? 'turn_off' : 'turn_on', {}, { entity_id: id });
-                      return `${name}: ${on ? 'disattivata' : 'attivata'}`;
+                      return `${name}: ${on ? t.automationOff : t.automationOn}`;
                     })}
                 >
                   <span></span>
@@ -58,6 +59,6 @@ export function renderAutomations(p: CasaPanel) {
             </div>`;
           })}
         </div>`
-      : html`<div class="glass empty">Nessuna automazione in Home Assistant.</div>`}
+      : html`<div class="glass empty">${t.noAutomations}</div>`}
   `;
 }

@@ -19,6 +19,7 @@ export interface Hass {
   states: Record<string, HassEntity>;
   user?: { name: string };
   language?: string;
+  locale?: { language: string };
   connection: HassConnection;
   callService(
     domain: string,
@@ -110,6 +111,8 @@ export interface EnergyConfig {
 
 export interface PanelConfig {
   title?: string;
+  /** Interface language ("en", "it"). Defaults to the Home Assistant user language. */
+  language?: string;
   subtitle?: string;
   /** Orologio e data al posto del titolo, per un tablet a muro. */
   clock?: boolean;
@@ -123,7 +126,8 @@ export interface PanelConfig {
   /** Lista todo.* da mostrare e modificare, es. la spesa: entity_id oppure { entity, name }. */
   todo?: string | DeviceConfig;
   /** Sezione e stanza con cui si apre il pannello. */
-  start_view?: ViewId;
+  /** `home`, `devices`, `energy`, `security`, `automations` (the Italian ids also work). */
+  start_view?: ViewId | 'home' | 'devices' | 'energy' | 'security' | 'automations';
   start_room?: string;
   /** Dopo tanti secondi senza tocchi torna alla sezione e stanza iniziali (utile sul tablet). */
   return_after?: number;

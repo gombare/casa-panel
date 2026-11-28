@@ -13,6 +13,7 @@ panel_custom:
       title: Home
       subtitle: Our house
       accent: "#f2c14e"
+      # language: en                                   # en or it; defaults to the Home Assistant language
       # background: /local/casa-panel/background.jpg   # photo behind the glass, optional
       # blur: false                                    # turns off the blur on slow tablets
 

@@ -2,6 +2,7 @@ import { html } from 'lit';
 import type { CasaPanel } from '../casa-panel';
 import { entityIds, fmtTime, kindOf, labelOf } from '../ha';
 import { alarmCard, cameraImage, openingsCard } from './cards';
+import { t } from '../i18n';
 
 export interface ActivityItem {
   when: number;
@@ -15,16 +16,6 @@ interface LogbookRow {
   state?: string;
   message?: string;
 }
-
-const ALARM_STATE: Record<string, string> = {
-  disarmed: 'spento',
-  armed_home: 'inserito in casa',
-  armed_away: 'inserito fuori',
-  armed_night: 'inserito notte',
-  arming: 'in attivazione',
-  pending: 'in attesa',
-  triggered: 'SCATTATO',
-};
 
 /** Eventi di oggi su allarme, aperture e sensori di movimento, dal logbook di Home Assistant. */
 export async function loadActivity(p: CasaPanel): Promise<ActivityItem[] | 'error'> {
@@ -46,9 +37,9 @@ export async function loadActivity(p: CasaPanel): Promise<ActivityItem[] | 'erro
         const id = r.entity_id!;
         const name = labelOf(hass, p.config, id);
         let text: string;
-        if (id === p.config.alarm) text = `Allarme ${ALARM_STATE[r.state!] || r.state}`;
-        else if (kindOf(hass, id) === 'motion') text = r.state === 'on' ? `Movimento: ${name}` : '';
-        else text = `${name} ${r.state === 'on' ? 'aperta' : 'chiusa'}`;
+        if (id === p.config.alarm) text = t.alarmIs(t.alarmLog[r.state!] || r.state!);
+        else if (kindOf(hass, id) === 'motion') text = r.state === 'on' ? t.motionAt(name) : '';
+        else text = r.state === 'on' ? t.openedLog(name) : t.closedLog(name);
         return { when: r.when * 1000, text };
       })
       .filter((a) => a.text)
@@ -68,10 +59,10 @@ export function renderSecurity(p: CasaPanel) {
 
   return html`
     <div class="section-head">
-      <h2>Sicurezza</h2>
+      <h2>${t.security}</h2>
       <span class="muted"
-        >${alarm ? `Allarme ${ALARM_STATE[alarm.state] || alarm.state} · ` : ''}${cams.length} telecamere${p.config.openings
-          ? ` · ${openCount ? `${openCount} ${openCount === 1 ? 'apertura' : 'aperture'}` : 'tutto chiuso'}`
+        >${alarm ? `${t.alarmIs(t.alarmLog[alarm.state] || alarm.state)} · ` : ''}${t.nCameras(cams.length)}${p.config.openings
+          ? ` · ${openCount ? t.nOpen(openCount) : t.allClosed}`
           : ''}</span
       >
     </div>
@@ -81,20 +72,20 @@ export function renderSecurity(p: CasaPanel) {
           ? html`<div class="grid" style="grid-template-columns: repeat(auto-fill, minmax(min(100%, 280px), 1fr))">
               ${cams.map((id) => cameraImage(p, id, labelOf(hass, p.config, id), roomOf(id)))}
             </div>`
-          : html`<div class="glass empty">Nessuna telecamera configurata.</div>`}
+          : html`<div class="glass empty">${t.noCameras}</div>`}
         <div class="glass panel">
-          <div class="panel-head"><h3>Attività di oggi</h3></div>
+          <div class="panel-head"><h3>${t.todayActivity}</h3></div>
           ${p.activity === undefined
-            ? html`<p class="muted">Carico gli eventi…</p>`
+            ? html`<p class="muted">${t.loadingEvents}</p>`
             : p.activity === 'error'
-              ? html`<p class="muted">Registro eventi non disponibile.</p>`
+              ? html`<p class="muted">${t.logUnavailable}</p>`
               : p.activity.length
                 ? html`<div class="list">
                     ${p.activity.map(
                       (a) => html`<div class="item"><span>${a.text}</span><span class="r">${fmtTime(a.when)}</span></div>`,
                     )}
                   </div>`
-                : html`<p class="muted">Nessun evento oggi.</p>`}
+                : html`<p class="muted">${t.noEvents}</p>`}
         </div>
       </div>
       <div class="side">${alarmCard(p)} ${openingsCard(p)}</div>

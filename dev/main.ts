@@ -2,6 +2,10 @@
 import '../src/casa-panel';
 import type { Hass, HassEntity } from '../src/types';
 import { demoConfig } from './demo-config';
+import { toEnglish } from './demo-en';
+
+const params = new URLSearchParams(location.search);
+const lang = params.get('lang') === 'en' ? 'en' : 'it';
 
 const now = new Date().toISOString();
 const ago = (min: number) => new Date(Date.now() - min * 60e3).toISOString();
@@ -25,7 +29,7 @@ const POWER_SENSOR: Record<string, string> = {
 };
 
 const states: Record<string, HassEntity> = {};
-const add = (e: HassEntity) => (states[e.entity_id] = e);
+const add = (e: HassEntity) => (states[e.entity_id] = lang === 'en' ? toEnglish(e) : e);
 
 add(ent('light.soggiorno', 'on', { ...DIMMABLE, brightness: 178, friendly_name: 'Luce soggiorno' }));
 add(ent('light.faretti_cucina', 'on', { ...DIMMABLE, brightness: 255, friendly_name: 'Faretti cucina' }));
@@ -101,11 +105,12 @@ add(ent('sensor.kinboard_battery', '17', { unit_of_measurement: '%', device_clas
 add(ent('sensor.kinboard_last_update', ago(95), { device_class: 'timestamp' }));
 add(ent('sensor.lavastoviglie_tempo', '42', { unit_of_measurement: 'min', friendly_name: 'Tempo rimanente' }));
 add(ent('binary_sensor.lavastoviglie_sale', 'on', { device_class: 'problem', friendly_name: 'Manca il sale' }));
-const todo = [
+const todoItems = [
   { uid: '1', summary: 'Latte', status: 'needs_action' },
   { uid: '2', summary: 'Pane', status: 'needs_action' },
   { uid: '3', summary: 'Detersivo', status: 'completed' },
 ];
+const todo = lang === 'en' ? toEnglish(todoItems) : todoItems;
 const syncTodo = () => add(ent('todo.shopping_list', String(todo.filter((t) => t.status === 'needs_action').length), { friendly_name: 'Spesa' }));
 syncTodo();
 add(ent('script.buonanotte', 'off', { friendly_name: 'Buonanotte' }));
@@ -231,12 +236,11 @@ const connection = {
 
 const panel = document.querySelector('casa-panel')!;
 function publish() {
-  const hass: Hass = { states: { ...states }, user: { name: 'Alex' }, language: 'it', connection, callService, callWS };
+  const hass: Hass = { states: { ...states }, user: { name: 'Alex' }, language: lang, connection, callService, callWS };
   panel.hass = hass;
 }
 
-const params = new URLSearchParams(location.search);
-panel.panel = { config: demoConfig };
+panel.panel = { config: lang === 'en' ? toEnglish(demoConfig) : demoConfig };
 panel.narrow = window.innerWidth < 870;
 if (params.get('view')) panel.view = params.get('view') as any;
 recompute();

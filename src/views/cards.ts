@@ -1,6 +1,7 @@
 import { html, nothing } from 'lit';
 import type { CasaPanel } from '../casa-panel';
 import { icon, weatherIcon } from '../icons';
+import { locale, t } from '../i18n';
 import {
   brightnessPct,
   canToggle,
@@ -53,7 +54,7 @@ export function switchButton(p: CasaPanel, entity: string, name: string) {
   return html`<button
     class="switch"
     aria-pressed=${on ? 'true' : 'false'}
-    aria-label="Accendi o spegni: ${name}"
+    aria-label=${t.toggleLabel(name)}
     ?disabled=${isUnavailable(p.hass!.states[entity])}
     @click=${() => p.act(() => toggle(p.hass!, entity, name))}
   >
@@ -69,7 +70,7 @@ function brightness(p: CasaPanel, entity: string, name: string) {
     min="1"
     max="100"
     .value=${String(value)}
-    aria-label="Luminosità: ${name}"
+    aria-label=${t.brightnessLabel(name)}
     @input=${(ev: Event) => (p.dragging = { ...p.dragging, [entity]: Number((ev.target as HTMLInputElement).value) })}
     @change=${(ev: Event) => {
       const pct = Number((ev.target as HTMLInputElement).value);
@@ -77,7 +78,7 @@ function brightness(p: CasaPanel, entity: string, name: string) {
         await p.hass!.callService('light', 'turn_on', { brightness_pct: pct }, { entity_id: entity });
         const { [entity]: _, ...rest } = p.dragging;
         p.dragging = rest;
-        return `${name} al ${pct}%`;
+        return t.brightnessMsg(name, pct);
       });
     }}
   />`;
@@ -90,9 +91,9 @@ function coverButtons(p: CasaPanel, entity: string, name: string) {
       return `${name}: ${msg}`;
     });
   return html`<div class="mini-btns">
-    <button aria-label="Apri ${name}" @click=${call('open_cover', 'in apertura')}>${icon('up', 18)}</button>
-    <button aria-label="Ferma ${name}" @click=${call('stop_cover', 'fermata')}>${icon('stop', 16)}</button>
-    <button aria-label="Chiudi ${name}" @click=${call('close_cover', 'in chiusura')}>${icon('down', 18)}</button>
+    <button aria-label=${t.coverOpen(name)} @click=${call('open_cover', t.msgCoverOpening)}>${icon('up', 18)}</button>
+    <button aria-label=${t.coverStop(name)} @click=${call('stop_cover', t.msgCoverStopped)}>${icon('stop', 16)}</button>
+    <button aria-label=${t.coverClose(name)} @click=${call('close_cover', t.msgCoverClosing)}>${icon('down', 18)}</button>
   </div>`;
 }
 
@@ -101,9 +102,9 @@ export function cameraImage(p: CasaPanel, entity: string, name: string, room?: s
   const pic = e?.attributes.entity_picture as string | undefined;
   const src = pic ? `${pic}${pic.includes('?') ? '&' : '?'}t=${p.tick}` : '';
   return html`<div class="cam-img">
-    ${src ? html`<img src=${src} alt="Ultima immagine di ${name}" loading="lazy" />` : nothing}
+    ${src ? html`<img src=${src} alt=${t.lastImage(name)} loading="lazy" />` : nothing}
     <span class="tag"><span class="dot" style="background: ${isUnavailable(e) ? 'var(--ink-2)' : '#ff5a4f'}"></span>${name}</span>
-    <span class="when">${isUnavailable(e) ? 'Non raggiungibile' : room || ''}</span>
+    <span class="when">${isUnavailable(e) ? t.unreachable : room || ''}</span>
   </div>`;
 }
 
@@ -127,14 +128,14 @@ export function deviceCard(p: CasaPanel, d: Device, opts: { showRoom?: boolean }
       ${canToggle(hass, d.entity) ? switchButton(p, d.entity, d.name) : nothing}
       ${k === 'cover' ? coverButtons(p, d.entity, d.name) : nothing}
       ${k === 'action'
-        ? html`<button class="run" @click=${() => p.act(() => runAction(hass, d.entity, d.name))}>Avvia</button>`
+        ? html`<button class="run" @click=${() => p.act(() => runAction(hass, d.entity, d.name))}>${t.run}</button>`
         : nothing}
     </div>
     <div>
       <div class="name">${d.name}</div>
       <div class="status">${opts.showRoom ? `${d.room} · ` : ''}${statusOf(hass, d.entity)}</div>
       ${showSlider ? brightness(p, d.entity, d.name) : nothing}
-      ${power !== undefined && power > 0.5 ? html`<div class="status">Consuma ${fmtPower(power)}</div>` : nothing}
+      ${power !== undefined && power > 0.5 ? html`<div class="status">${t.using(fmtPower(power))}</div>` : nothing}
     </div>
   </div>`;
 }
@@ -144,7 +145,7 @@ export function climateCard(p: CasaPanel, entity: string) {
   const hass = p.hass!;
   const e = hass.states[entity];
   const name = nameOf(hass, entity);
-  if (!e) return html`<div class="glass climate"><p class="muted">Clima: entità ${entity} non trovata</p></div>`;
+  if (!e) return html`<div class="glass climate"><p class="muted">${t.climateMissing(entity)}</p></div>`;
   const step = Number(e.attributes.target_temp_step) || 0.5;
   const min = Number(e.attributes.min_temp ?? 16);
   const max = Number(e.attributes.max_temp ?? 30);
@@ -163,22 +164,22 @@ export function climateCard(p: CasaPanel, entity: string) {
         <div class="muted">${name}</div>
         <div style="display: flex; align-items: baseline; gap: 10px; margin-top: 6px; flex-wrap: wrap">
           <span class="big">${Number.isNaN(target) ? '—' : fmtTemp(target)}</span>
-          <span class="muted">${off ? 'spento' : 'impostati'}${e.attributes.current_temperature !== undefined
-            ? html` · in stanza ${fmtTemp(e.attributes.current_temperature)}`
+          <span class="muted">${off ? t.climateIsOff : t.climateSet}${e.attributes.current_temperature !== undefined
+            ? html` · ${t.roomTemp(fmtTemp(e.attributes.current_temperature))}`
             : nothing}</span>
         </div>
       </div>
       <div class="stepper">
-        <button aria-label="Abbassa la temperatura" ?disabled=${Number.isNaN(target)} @click=${() => set(target - step)}>
+        <button aria-label=${t.lowerTemp} ?disabled=${Number.isNaN(target)} @click=${() => set(target - step)}>
           ${icon('minus', 22)}
         </button>
-        <button aria-label="Alza la temperatura" ?disabled=${Number.isNaN(target)} @click=${() => set(target + step)}>
+        <button aria-label=${t.raiseTemp} ?disabled=${Number.isNaN(target)} @click=${() => set(target + step)}>
           ${icon('plus', 22)}
         </button>
       </div>
     </div>
     ${modes.length
-      ? html`<div class="modes" role="group" aria-label="Modalità">
+      ? html`<div class="modes" role="group" aria-label=${t.modes}>
           ${modes.map(
             (m) => html`<button
               aria-pressed=${e.state === m ? 'true' : 'false'}
@@ -207,17 +208,17 @@ export function solarCard(p: CasaPanel) {
   const today = kwh(hass, en.solar_today);
   return html`<div class="solar">
     <div class="panel-head">
-      <h3>Fotovoltaico</h3>
+      <h3>${t.solar}</h3>
       <span style="font-size: 13px">${en.peak || ''}</span>
     </div>
     <div style="display: flex; align-items: baseline; gap: 8px">
       <span style="font-size: 46px; font-weight: 650; line-height: 1">${solar === undefined ? '—' : fmtPower(solar).split(' ')[0]}</span>
-      <span style="font-size: 16px">${solar === undefined ? '' : fmtPower(solar).split(' ')[1]} adesso</span>
+      <span style="font-size: 16px">${solar === undefined ? '' : fmtPower(solar).split(' ')[1]} ${t.now}</span>
     </div>
     <div class="stats">
-      <div><b>${fmtPower(house)}</b>consumo di casa</div>
-      <div><b>${fmtPower(grid)}</b>${grid === undefined ? 'rete' : grid > 0 ? 'presi dalla rete' : 'ceduti in rete'}</div>
-      ${today !== undefined ? html`<div><b>${fmtKwh(today)}</b>prodotti oggi</div>` : nothing}
+      <div><b>${fmtPower(house)}</b>${t.houseUse}</div>
+      <div><b>${fmtPower(grid)}</b>${grid === undefined ? t.grid : grid > 0 ? t.fromGrid : t.toGrid}</div>
+      ${today !== undefined ? html`<div><b>${fmtKwh(today)}</b>${t.producedToday}</div>` : nothing}
     </div>
   </div>`;
 }
@@ -228,34 +229,18 @@ export function weatherCard(p: CasaPanel) {
   if (!id) return nothing;
   const e = hass.states[id];
   if (!e) return nothing;
-  const CONDITION: Record<string, string> = {
-    'clear-night': 'Sereno',
-    sunny: 'Soleggiato',
-    partlycloudy: 'Poco nuvoloso',
-    cloudy: 'Nuvoloso',
-    fog: 'Nebbia',
-    rainy: 'Pioggia',
-    pouring: 'Pioggia forte',
-    lightning: 'Temporale',
-    'lightning-rainy': 'Temporale',
-    snowy: 'Neve',
-    'snowy-rainy': 'Nevischio',
-    hail: 'Grandine',
-    windy: 'Ventoso',
-    'windy-variant': 'Ventoso',
-  };
   const days = p.forecast.slice(0, 4);
   const today = days[0];
   return html`<div class="glass panel">
     <div class="panel-head">
-      <h3>Meteo</h3>
+      <h3>${t.weather}</h3>
       <span class="muted">${e.attributes.friendly_name || ''}</span>
     </div>
     <div class="wx-now">
       <span style="color: var(--accent); display: flex">${icon(weatherIcon(e.state), 44)}</span>
       <b>${fmtTemp(e.attributes.temperature, 0)}</b>
       <span class="muted"
-        >${CONDITION[e.state] || e.state}${today
+        >${t.conditions[e.state] || e.state}${today
           ? html`<br />max ${fmtTemp(today.temperature, 0)} · min ${fmtTemp(today.templow, 0)}`
           : nothing}</span
       >
@@ -263,7 +248,7 @@ export function weatherCard(p: CasaPanel) {
     ${days.length > 1
       ? html`<div class="wx-days">
           ${days.slice(1).concat(p.forecast.slice(4, 5)).slice(0, 4).map((d) => {
-            const day = new Date(d.datetime).toLocaleDateString('it-IT', { weekday: 'short' });
+            const day = new Date(d.datetime).toLocaleDateString(locale(), { weekday: 'short' });
             return html`<div>
               <span class="muted" style="text-transform: capitalize">${day.replace('.', '')}</span>
               <span style="color: var(--accent); display: flex">${icon(weatherIcon(d.condition), 20)}</span>
@@ -281,25 +266,16 @@ export function alarmCard(p: CasaPanel) {
   const id = p.config.alarm;
   if (!id) return nothing;
   const e = hass.states[id];
-  if (!e) return html`<div class="glass panel"><p class="muted">Allarme: entità ${id} non trovata</p></div>`;
+  if (!e) return html`<div class="glass panel"><p class="muted">${t.alarmMissing(id)}</p></div>`;
   const feat = Number(e.attributes.supported_features || 0);
-  const modes: [string, string, string][] = [['disarmed', 'Spento', 'alarm_disarm']];
-  if (feat & 1 || !feat) modes.push(['armed_home', 'In casa', 'alarm_arm_home']);
-  if (feat & 4) modes.push(['armed_night', 'Notte', 'alarm_arm_night']);
-  if (feat & 2 || !feat) modes.push(['armed_away', 'Fuori', 'alarm_arm_away']);
+  const modes: [string, string, string][] = [['disarmed', t.alarmOff, 'alarm_disarm']];
+  if (feat & 1 || !feat) modes.push(['armed_home', t.alarmHome, 'alarm_arm_home']);
+  if (feat & 4) modes.push(['armed_night', t.alarmNight, 'alarm_arm_night']);
+  if (feat & 2 || !feat) modes.push(['armed_away', t.alarmAway, 'alarm_arm_away']);
   const needsCode = !!e.attributes.code_format;
-  const HINT: Record<string, string> = {
-    disarmed: 'Sensori attivi solo per le notifiche.',
-    armed_home: 'Porte e finestre sorvegliate, volumetrici esclusi.',
-    armed_night: 'Perimetro sorvegliato per la notte.',
-    armed_away: 'Tutto inserito.',
-    arming: 'Attivazione in corso: hai il tempo per uscire.',
-    pending: 'Ingresso rilevato: disattiva entro il tempo di ritardo.',
-    triggered: 'Allarme scattato.',
-  };
   return html`<div class="glass panel">
     <div class="panel-head">
-      <h3>Allarme</h3>
+      <h3>${t.alarm}</h3>
       <span class="muted">${e.attributes.friendly_name || ''}</span>
     </div>
     ${needsCode
@@ -308,13 +284,13 @@ export function alarmCard(p: CasaPanel) {
           type="password"
           inputmode=${e.attributes.code_format === 'number' ? 'numeric' : 'text'}
           autocomplete="off"
-          placeholder="Codice"
-          aria-label="Codice dell'allarme"
+          placeholder=${t.code}
+          aria-label=${t.alarmCode}
           .value=${p.alarmCode}
           @input=${(ev: Event) => (p.alarmCode = (ev.target as HTMLInputElement).value)}
         />`
       : nothing}
-    <div class="seg" role="group" aria-label="Modalità allarme">
+    <div class="seg" role="group" aria-label=${t.alarmModes}>
       ${modes.map(
         ([state, label, service]) => html`<button
           aria-pressed=${e.state === state ? 'true' : 'false'}
@@ -324,14 +300,14 @@ export function alarmCard(p: CasaPanel) {
               if (needsCode && p.alarmCode) data.code = p.alarmCode;
               await hass.callService('alarm_control_panel', service, data, { entity_id: id });
               p.alarmCode = '';
-              return `Allarme: ${label.toLowerCase()}`;
+              return t.alarmMsg(label.toLowerCase());
             })}
         >
           ${label}
         </button>`,
       )}
     </div>
-    <span class="muted">${HINT[e.state] || e.state}</span>
+    <span class="muted">${t.alarmHint[e.state] || e.state}</span>
   </div>`;
 }
 
@@ -342,13 +318,13 @@ export function openingsCard(p: CasaPanel) {
   const open = ids.filter((id) => hass.states[id]?.state === 'on').length;
   return html`<div class="glass panel">
     <div class="panel-head">
-      <h3>Porte e finestre</h3>
-      <span class="muted">${open ? `${open} ${open === 1 ? 'aperta' : 'aperte'}` : 'tutto chiuso'}</span>
+      <h3>${t.openings}</h3>
+      <span class="muted">${open ? t.nOpen(open) : t.allClosed}</span>
     </div>
     <div class="list">
       ${ids.map((id) => {
         const e = hass.states[id];
-        const state = !e ? 'non trovato' : isUnavailable(e) ? 'non raggiungibile' : e.state === 'on' ? 'Aperta' : 'Chiusa';
+        const state = !e ? t.notFoundShort : isUnavailable(e) ? t.unreachableShort : e.state === 'on' ? t.open : t.closed;
         const color = e?.state === 'on' ? 'var(--warn)' : isUnavailable(e) ? 'var(--ink-2)' : 'var(--ok)';
         return html`<div class="item">
           <span>${labelOf(hass, p.config, id)}</span>
@@ -359,7 +335,7 @@ export function openingsCard(p: CasaPanel) {
   </div>`;
 }
 
-export function scenesCard(p: CasaPanel, title = 'Scene') {
+export function scenesCard(p: CasaPanel, title = t.scenes) {
   const hass = p.hass!;
   const scenes = p.config.scenes || [];
   const lights = p.devices.filter((d) => domainOf(d.entity) === 'light');
@@ -376,7 +352,7 @@ export function scenesCard(p: CasaPanel, title = 'Scene') {
           class=${asking ? 'confirming' : ''}
           @click=${() => (s.confirm ? p.confirmOr(s.entity, run) : run())}
         >
-          ${asking ? `${s.confirm} Tocca di nuovo` : name}
+          ${asking ? `${s.confirm} ${t.tapAgain}` : name}
         </button>`;
       })}
       ${lights.length
@@ -385,10 +361,10 @@ export function scenesCard(p: CasaPanel, title = 'Scene') {
             @click=${() =>
               p.act(async () => {
                 await hass.callService('light', 'turn_off', {}, { entity_id: on.map((d) => d.entity) });
-                return 'Luci spente';
+                return t.lightsOffMsg;
               })}
           >
-            Spegni le luci · ${on.length ? `${on.length} ${on.length === 1 ? 'accesa' : 'accese'}` : 'tutte spente'}
+            ${t.lightsOff} · ${on.length ? t.nLightsOn(on.length) : t.allLightsOff}
           </button>`
         : nothing}
     </div>
@@ -412,7 +388,7 @@ export function alertsCard(p: CasaPanel) {
   });
   if (!active.length) return nothing;
   return html`<div class="glass panel">
-    <div class="panel-head"><h3>Avvisi</h3></div>
+    <div class="panel-head"><h3>${t.alerts}</h3></div>
     <div class="alerts">
       ${active.map(
         (a) => html`<div class="alert ${a.level === 'warn' ? 'warn' : ''}">
@@ -430,7 +406,7 @@ export function todoCard(p: CasaPanel) {
   const id = todoId(p.config);
   if (!id) return nothing;
   const e = hass.states[id];
-  if (!e) return html`<div class="glass panel"><p class="muted">Lista: entità ${id} non trovata</p></div>`;
+  if (!e) return html`<div class="glass panel"><p class="muted">${t.listMissing(id)}</p></div>`;
   const items = p.todoItems || [];
   const open = items.filter((i) => i.status === 'needs_action');
   const done = items.filter((i) => i.status === 'completed');
@@ -442,7 +418,7 @@ export function todoCard(p: CasaPanel) {
     p.act(async () => {
       await hass.callService('todo', 'add_item', { item: text }, { entity_id: id });
       input.value = '';
-      return `Aggiunto: ${text}`;
+      return t.added(text);
     });
   };
   const setStatus = (uid: string, status: string) =>
@@ -452,7 +428,7 @@ export function todoCard(p: CasaPanel) {
   return html`<div class="glass panel">
     <div class="panel-head">
       <h3>${name}</h3>
-      <span class="muted">${open.length ? `${open.length} da fare` : 'tutto fatto'}</span>
+      <span class="muted">${open.length ? t.nToDo(open.length) : t.allDone}</span>
     </div>
     <form
       class="todo-add"
@@ -461,11 +437,11 @@ export function todoCard(p: CasaPanel) {
         add(ev.target as HTMLFormElement);
       }}
     >
-      <input type="text" placeholder="Aggiungi…" aria-label="Aggiungi alla lista" enterkeyhint="done" />
-      <button type="submit" aria-label="Aggiungi">${icon('plus', 20)}</button>
+      <input type="text" placeholder=${t.addPlaceholder} aria-label=${t.addToList} enterkeyhint="done" />
+      <button type="submit" aria-label=${t.add}>${icon('plus', 20)}</button>
     </form>
     ${p.todoItems === undefined
-      ? html`<p class="muted">Carico la lista…</p>`
+      ? html`<p class="muted">${t.loadingList}</p>`
       : html`<div class="list">
           ${open.map(
             (i) => html`<button class="todo-item" @click=${() => setStatus(i.uid, 'completed')}>
@@ -484,10 +460,10 @@ export function todoCard(p: CasaPanel) {
           @click=${() =>
             p.act(async () => {
               await hass.callService('todo', 'remove_completed_items', {}, { entity_id: id });
-              return 'Completati rimossi';
+              return t.completedRemoved;
             })}
         >
-          Togli i ${done.length} completati
+          ${t.removeCompleted(done.length)}
         </button>`
       : nothing}
   </div>`;
@@ -509,7 +485,7 @@ export function screensSection(p: CasaPanel) {
   const screens = p.config.screens || [];
   if (!screens.length) return nothing;
   return html`<div class="glass panel">
-    <div class="panel-head"><h3>Schermi</h3></div>
+    <div class="panel-head"><h3>${t.screens}</h3></div>
     <div class="screens">
       ${screens.map((sc) => {
         const st = (id?: string) => (id ? hass.states[id] : undefined);
@@ -530,12 +506,12 @@ export function screensSection(p: CasaPanel) {
           const quiet = q0 !== q1 && (q0 > q1 ? h >= q0 || h < q1 : h >= q0 && h < q1);
           stale = !quiet && mins > (sc.stale_after || 60);
           const today = at.toDateString() === new Date().toDateString();
-          seen = stale ? (today ? `Fermo dalle ${fmtTime(ls.state)}` : `Fermo da ${relTime(ls.state)}`) : `Aggiornato ${relTime(ls.state)}`;
+          seen = stale ? (today ? t.staleSince(fmtTime(ls.state)) : t.staleFrom(relTime(ls.state))) : t.updated(relTime(ls.state));
         }
         const scr = st(sc.screen);
         const parts = [
-          offline ? 'Non raggiungibile' : '',
-          !offline && scr && !isUnavailable(scr) ? (scr.state === 'on' ? 'Schermo acceso' : 'Schermo spento') : '',
+          offline ? t.unreachable : '',
+          !offline && scr && !isUnavailable(scr) ? (scr.state === 'on' ? t.screenOn : t.screenOff) : '',
           !offline && sc.page ? pageName(st(sc.page)?.state) : '',
           seen,
         ].filter(Boolean);
@@ -552,10 +528,10 @@ export function screensSection(p: CasaPanel) {
           </div>
           ${Number.isFinite(level)
             ? html`<div class="battery">
-                <div class="meter" role="img" aria-label="Batteria al ${Math.round(level)}%">
+                <div class="meter" role="img" aria-label=${t.batteryAt(Math.round(level))}>
                   <span style="width: ${Math.max(2, Math.min(100, level))}%; background: ${low ? 'var(--warn)' : 'var(--ok)'}"></span>
                 </div>
-                <span><b>${Math.round(level)}%</b>${plugged ? html` · ${icon('bolt', 14)} in carica` : nothing}</span>
+                <span><b>${Math.round(level)}%</b>${plugged ? html` · ${icon('bolt', 14)} ${t.charging}` : nothing}</span>
               </div>`
             : nothing}
           ${(scr && !isUnavailable(scr)) || canReload
@@ -566,15 +542,15 @@ export function screensSection(p: CasaPanel) {
                       @click=${() =>
                         p.act(async () => {
                           await hass.callService('button', 'press', {}, { entity_id: sc.reload });
-                          return `${sc.name}: pannello ricaricato`;
+                          return t.panelReloaded(sc.name);
                         })}
                     >
-                      ${icon('refresh', 16)} Ricarica
+                      ${icon('refresh', 16)} ${t.reload}
                     </button>`
                   : nothing}
                 ${scr && !isUnavailable(scr)
                   ? html`<span style="display: flex; align-items: center; gap: 4px; margin-left: auto" class="muted"
-                      >Schermo ${switchButton(p, sc.screen!, `schermo ${sc.name}`)}</span
+                      >${t.screen} ${switchButton(p, sc.screen!, t.screenOf(sc.name))}</span
                     >`
                   : nothing}
               </div>`

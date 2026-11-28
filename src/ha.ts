@@ -1,5 +1,6 @@
 import type { DeviceConfig, Hass, HassEntity, PanelConfig, RoomConfig } from './types';
 import type { IconName } from './icons';
+import { locale, t } from './i18n';
 
 export const domainOf = (entityId: string) => entityId.split('.')[0];
 
@@ -8,10 +9,10 @@ export const nameOf = (hass: Hass, entityId: string, fallback?: string) =>
 
 export const isUnavailable = (e?: HassEntity) => !e || e.state === 'unavailable' || e.state === 'unknown';
 
-// ---------- numeri e unità, all'italiana ----------
+// ---------- numeri e unità, nel formato della lingua ----------
 
 const nf = (digits: number) =>
-  new Intl.NumberFormat('it-IT', { minimumFractionDigits: digits, maximumFractionDigits: digits });
+  new Intl.NumberFormat(locale(), { minimumFractionDigits: digits, maximumFractionDigits: digits });
 
 export function fmt(value: number, digits = 1): string {
   return nf(digits).format(value);
@@ -54,20 +55,20 @@ export function fmtTemp(v: unknown, digits?: number): string {
 
 export function fmtTime(iso: string | number): string {
   const d = typeof iso === 'number' ? new Date(iso) : new Date(iso);
-  return d.toLocaleTimeString('it-IT', { hour: '2-digit', minute: '2-digit' });
+  return d.toLocaleTimeString(locale(), { hour: '2-digit', minute: '2-digit' });
 }
 
 export function relTime(iso?: string): string {
-  if (!iso) return 'mai';
+  if (!iso) return t.never;
   const d = new Date(iso);
   const diff = (Date.now() - d.getTime()) / 1000;
-  if (diff < 60) return 'adesso';
-  if (diff < 3600) return `${Math.round(diff / 60)} min fa`;
+  if (diff < 60) return t.justNow;
+  if (diff < 3600) return t.minAgo(Math.round(diff / 60));
   const today = new Date();
-  if (d.toDateString() === today.toDateString()) return `oggi alle ${fmtTime(iso)}`;
+  if (d.toDateString() === today.toDateString()) return t.todayAt(fmtTime(iso));
   const y = new Date(today.getTime() - 864e5);
-  if (d.toDateString() === y.toDateString()) return `ieri alle ${fmtTime(iso)}`;
-  return d.toLocaleDateString('it-IT', { day: 'numeric', month: 'short' }) + ` alle ${fmtTime(iso)}`;
+  if (d.toDateString() === y.toDateString()) return t.yesterdayAt(fmtTime(iso));
+  return t.dateAt(d.toLocaleDateString(locale(), { day: 'numeric', month: 'short' }), fmtTime(iso));
 }
 
 // ---------- dispositivi ----------
@@ -168,20 +169,8 @@ export function iconOf(hass: Hass, entityId: string): IconName {
   }
 }
 
-export const KIND_LABEL: Record<Kind, string> = {
-  light: 'Luce',
-  switch: 'Presa',
-  media: 'TV',
-  cover: 'Tapparella',
-  climate: 'Clima',
-  camera: 'Telecamera',
-  opening: 'Apertura',
-  motion: 'Movimento',
-  sensor: 'Sensore',
-  lock: 'Serratura',
-  action: 'Azione',
-  other: 'Dispositivo',
-};
+/** Nome del tipo di dispositivo nella lingua corrente. */
+export const kindLabel = (k: Kind) => t.kind[k];
 
 /** Il dispositivo è "attivo"? Decide colore della card e conteggi. */
 export function isOn(hass: Hass, entityId: string): boolean {
@@ -224,58 +213,49 @@ export function brightnessPct(e?: HassEntity): number {
   return b ? Math.max(1, Math.round((b / 255) * 100)) : 0;
 }
 
-const HVAC_LABEL: Record<string, string> = {
-  off: 'Spento',
-  heat: 'Caldo',
-  cool: 'Freddo',
-  dry: 'Deumidifica',
-  fan_only: 'Ventola',
-  auto: 'Auto',
-  heat_cool: 'Auto',
-};
-export const hvacLabel = (m: string) => HVAC_LABEL[m] || m;
+export const hvacLabel = (m: string) => t.hvac[m] || m;
 
-/** Testo di stato in italiano per la card. */
+/** Testo di stato per la card, nella lingua corrente. */
 export function statusOf(hass: Hass, entityId: string): string {
   const e = hass.states[entityId];
-  if (!e) return 'Entità non trovata';
-  if (e.state === 'unavailable') return 'Non raggiungibile';
-  if (e.state === 'unknown') return 'Stato sconosciuto';
+  if (!e) return t.entityNotFound;
+  if (e.state === 'unavailable') return t.unreachable;
+  if (e.state === 'unknown') return t.unknownState;
   const k = kindOf(hass, entityId);
   switch (k) {
     case 'light':
-      if (e.state !== 'on') return 'Spenta';
-      return supportsBrightness(e) ? `Accesa · ${brightnessPct(e)}%` : 'Accesa';
+      if (e.state !== 'on') return t.off;
+      return supportsBrightness(e) ? `${t.on} · ${brightnessPct(e)}%` : t.on;
     case 'switch':
-      return e.state === 'on' ? 'Accesa' : 'Spenta';
+      return e.state === 'on' ? t.on : t.off;
     case 'media': {
-      if (e.state === 'off' || e.state === 'standby') return 'Spenta';
+      if (e.state === 'off' || e.state === 'standby') return t.off;
       const title = e.attributes.media_title || e.attributes.source;
-      return title ? `Accesa · ${title}` : 'Accesa';
+      return title ? `${t.on} · ${title}` : t.on;
     }
     case 'cover': {
-      const map: Record<string, string> = { open: 'Aperta', closed: 'Chiusa', opening: 'In apertura', closing: 'In chiusura' };
+      const map: Record<string, string> = { open: t.open, closed: t.closed, opening: t.coverOpening, closing: t.coverClosing };
       const pos = e.attributes.current_position;
-      return e.state === 'open' && pos !== undefined && pos < 100 ? `Aperta al ${pos}%` : map[e.state] || e.state;
+      return e.state === 'open' && pos !== undefined && pos < 100 ? t.openAt(pos) : map[e.state] || e.state;
     }
     case 'climate':
       return e.state === 'off'
-        ? 'Spento'
+        ? t.climateOff
         : `${hvacLabel(e.state)} · ${fmtTemp(e.attributes.temperature)}${
-            e.attributes.current_temperature !== undefined ? ` · in stanza ${fmtTemp(e.attributes.current_temperature)}` : ''
+            e.attributes.current_temperature !== undefined ? ` · ${t.roomTemp(fmtTemp(e.attributes.current_temperature))}` : ''
           }`;
     case 'camera':
-      return e.state === 'recording' ? 'Registra' : e.state === 'streaming' ? 'In diretta' : 'Attiva';
+      return e.state === 'recording' ? t.camRecording : e.state === 'streaming' ? t.camStreaming : t.camIdle;
     case 'opening':
-      return e.state === 'on' ? 'Aperta' : 'Chiusa';
+      return e.state === 'on' ? t.open : t.closed;
     case 'motion':
-      return e.state === 'on' ? 'Movimento' : 'Nessun movimento';
+      return e.state === 'on' ? t.motion : t.noMotion;
     case 'lock':
-      return e.state === 'locked' ? 'Chiusa a chiave' : e.state === 'unlocked' ? 'Aperta' : e.state;
+      return e.state === 'locked' ? t.locked : e.state === 'unlocked' ? t.unlocked : e.state;
     case 'action':
-      return e.attributes.last_triggered ? `Ultima volta ${relTime(e.attributes.last_triggered)}` : 'Tocca per avviare';
+      return e.attributes.last_triggered ? t.lastTime(relTime(e.attributes.last_triggered)) : t.tapToRun;
     case 'sensor': {
-      if (domainOf(entityId) === 'binary_sensor') return e.state === 'on' ? 'Attivo' : 'A riposo';
+      if (domainOf(entityId) === 'binary_sensor') return e.state === 'on' ? t.sensorActive : t.sensorIdle;
       const unit = e.attributes.unit_of_measurement;
       const n = Number(e.state);
       const v = Number.isNaN(n) ? e.state : fmt(n, Number.isInteger(n) ? 0 : 1);
@@ -329,15 +309,15 @@ export async function toggle(hass: Hass, entityId: string, name: string): Promis
   const target = { entity_id: entityId };
   if (k === 'lock') {
     await hass.callService('lock', on ? 'lock' : 'unlock', {}, target);
-    return `${name}: ${on ? 'chiusa a chiave' : 'aperta'}`;
+    return `${name}: ${on ? t.msgLocked : t.msgUnlocked}`;
   }
   if (k === 'climate') {
     await hass.callService(d, on ? 'turn_off' : 'turn_on', {}, target);
-    return `${name}: ${on ? 'spento' : 'acceso'}`;
+    return `${name}: ${on ? t.msgOffClimate : t.msgOnClimate}`;
   }
   const domain = d === 'input_boolean' || d === 'light' || d === 'switch' || d === 'fan' || d === 'media_player' || d === 'humidifier' ? d : 'homeassistant';
   await hass.callService(domain, on ? 'turn_off' : 'turn_on', {}, target);
-  return `${name}: ${on ? 'spenta' : 'accesa'}`;
+  return `${name}: ${on ? t.msgOff : t.msgOn}`;
 }
 
 export async function runAction(hass: Hass, entityId: string, name: string): Promise<string> {
@@ -347,5 +327,5 @@ export async function runAction(hass: Hass, entityId: string, name: string): Pro
   else if (d === 'script') await hass.callService('script', 'turn_on', {}, target);
   else if (d === 'button' || d === 'input_button') await hass.callService(d, 'press', {}, target);
   else if (d === 'automation') await hass.callService('automation', 'trigger', {}, target);
-  return `${name}: avviata`;
+  return `${name}: ${t.msgStarted}`;
 }
