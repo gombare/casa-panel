@@ -1311,10 +1311,10 @@ const me = Wt`
   nav {
     position: fixed;
     z-index: 5;
-    left: 50%;
+    left: var(--panel-center, 50%);
     bottom: max(12px, env(safe-area-inset-bottom));
     transform: translateX(-50%);
-    width: min(560px, calc(100% - 24px));
+    width: min(560px, calc(var(--panel-width, 100vw) - 24px));
     display: flex;
     gap: 2px;
     padding: 6px;
@@ -1355,11 +1355,11 @@ const me = Wt`
   .toast {
     position: fixed;
     z-index: 6;
-    left: 50%;
+    left: var(--panel-center, 50%);
     bottom: calc(96px + env(safe-area-inset-bottom));
     transform: translateX(-50%);
     width: max-content;
-    max-width: calc(100% - 32px);
+    max-width: calc(var(--panel-width, 100vw) - 32px);
     display: flex;
     align-items: center;
     gap: 10px;
@@ -2267,7 +2267,10 @@ const je = [
   }
 }, ht = class ht extends L {
   constructor() {
-    super(...arguments), this.narrow = !1, this.view = q("view") || "casa", this.room = q("room") || "", this.deviceFilter = "tutte", this.forecast = [], this.tick = 0, this.alarmCode = "", this.dragging = {}, this.weekLoadedAt = 0, this.activityLoadedAt = 0;
+    super(...arguments), this.narrow = !1, this.view = q("view") || "casa", this.room = q("room") || "", this.deviceFilter = "tutte", this.forecast = [], this.tick = 0, this.alarmCode = "", this.dragging = {}, this.place = () => {
+      const t = this.getBoundingClientRect();
+      this.style.setProperty("--panel-center", `${t.left + t.width / 2}px`), this.style.setProperty("--panel-width", `${t.width}px`);
+    }, this.weekLoadedAt = 0, this.activityLoadedAt = 0;
   }
   get config() {
     return this.panel?.config || {};
@@ -2280,12 +2283,12 @@ const je = [
     return t.some((e, i) => H(e, i) === this.room) ? this.room : t.length ? H(t[0], 0) : "";
   }
   connectedCallback() {
-    super.connectedCallback(), this.camTimer = window.setInterval(() => {
+    super.connectedCallback(), this.resizeObs = new ResizeObserver(this.place), this.resizeObs.observe(this), window.addEventListener("resize", this.place), this.place(), this.camTimer = window.setInterval(() => {
       document.visibilityState === "visible" && this.tick++;
     }, 1e4);
   }
   disconnectedCallback() {
-    super.disconnectedCallback(), window.clearInterval(this.camTimer), this.unsubForecast?.(), this.unsubForecast = void 0;
+    super.disconnectedCallback(), window.clearInterval(this.camTimer), this.resizeObs?.disconnect(), window.removeEventListener("resize", this.place), this.unsubForecast?.(), this.unsubForecast = void 0;
   }
   updated(t) {
     if (t.has("panel")) {

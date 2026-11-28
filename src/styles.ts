@@ -752,10 +752,10 @@ export const styles = css`
   nav {
     position: fixed;
     z-index: 5;
-    left: 50%;
+    left: var(--panel-center, 50%);
     bottom: max(12px, env(safe-area-inset-bottom));
     transform: translateX(-50%);
-    width: min(560px, calc(100% - 24px));
+    width: min(560px, calc(var(--panel-width, 100vw) - 24px));
     display: flex;
     gap: 2px;
     padding: 6px;
@@ -796,11 +796,11 @@ export const styles = css`
   .toast {
     position: fixed;
     z-index: 6;
-    left: 50%;
+    left: var(--panel-center, 50%);
     bottom: calc(96px + env(safe-area-inset-bottom));
     transform: translateX(-50%);
     width: max-content;
-    max-width: calc(100% - 32px);
+    max-width: calc(var(--panel-width, 100vw) - 32px);
     display: flex;
     align-items: center;
     gap: 10px;

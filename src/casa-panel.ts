@@ -47,6 +47,12 @@ export class CasaPanel extends LitElement {
   @state() dragging: Record<string, number> = {};
 
   private toastTimer?: number;
+  private resizeObs?: ResizeObserver;
+  private place = () => {
+    const r = this.getBoundingClientRect();
+    this.style.setProperty('--panel-center', `${r.left + r.width / 2}px`);
+    this.style.setProperty('--panel-width', `${r.width}px`);
+  };
   private camTimer?: number;
   private unsubForecast?: () => Promise<void>;
   private weekLoadedAt = 0;
@@ -68,6 +74,11 @@ export class CasaPanel extends LitElement {
 
   connectedCallback(): void {
     super.connectedCallback();
+    // In Home Assistant il pannello sta a destra della barra laterale: la barra in basso va centrata sul pannello.
+    this.resizeObs = new ResizeObserver(this.place);
+    this.resizeObs.observe(this);
+    window.addEventListener('resize', this.place);
+    this.place();
     this.camTimer = window.setInterval(() => {
       if (document.visibilityState === 'visible') this.tick++;
     }, 10000);
@@ -76,6 +87,8 @@ export class CasaPanel extends LitElement {
   disconnectedCallback(): void {
     super.disconnectedCallback();
     window.clearInterval(this.camTimer);
+    this.resizeObs?.disconnect();
+    window.removeEventListener('resize', this.place);
     this.unsubForecast?.();
     this.unsubForecast = undefined;
   }
