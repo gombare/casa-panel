@@ -49,6 +49,22 @@ export interface RoomConfig {
 export interface SceneConfig {
   entity: string;
   name?: string;
+  /** Se presente, chiede una seconda pressione prima di avviare (es. "Spengo tutto?"). */
+  confirm?: string;
+}
+
+/** Avviso che compare solo quando un'entità è in un certo stato. */
+export interface AlertConfig {
+  entity: string;
+  /** Mostra l'avviso quando lo stato è uno di questi. */
+  state?: string | string[];
+  /** Mostra l'avviso quando lo stato NON è nessuno di questi. */
+  state_not?: string | string[];
+  text: string;
+  /** Entità il cui valore compare accanto al testo, es. il tempo rimanente. */
+  detail?: string;
+  /** warn = arancione, info = neutro (predefinito). */
+  level?: 'info' | 'warn';
 }
 
 export interface EnergyConfig {
@@ -72,6 +88,20 @@ export interface EnergyConfig {
 export interface PanelConfig {
   title?: string;
   subtitle?: string;
+  /** Orologio e data al posto del titolo, per un tablet a muro. */
+  clock?: boolean;
+  /** Sensore con il menù del giorno, mostrato sotto il titolo. */
+  menu?: string;
+  /** Persone (person.*) mostrate in alto come a casa / fuori. */
+  people?: string[];
+  alerts?: AlertConfig[];
+  /** Lista todo.* da mostrare e modificare, es. la spesa: entity_id oppure { entity, name }. */
+  todo?: string | DeviceConfig;
+  /** Sezione e stanza con cui si apre il pannello. */
+  start_view?: ViewId;
+  start_room?: string;
+  /** Dopo tanti secondi senza tocchi torna alla sezione e stanza iniziali (utile sul tablet). */
+  return_after?: number;
   accent?: string;
   /** Immagine di sfondo dietro al vetro, es. /local/casa-panel/sfondo.jpg */
   background?: string;

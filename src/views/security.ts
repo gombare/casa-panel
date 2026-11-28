@@ -71,7 +71,7 @@ export function renderSecurity(p: CasaPanel) {
       <h2>Sicurezza</h2>
       <span class="muted"
         >${alarm ? `Allarme ${ALARM_STATE[alarm.state] || alarm.state} · ` : ''}${cams.length} telecamere${p.config.openings
-          ? ` · ${openCount ? `${openCount} aperture` : 'tutto chiuso'}`
+          ? ` · ${openCount ? `${openCount} ${openCount === 1 ? 'apertura' : 'aperture'}` : 'tutto chiuso'}`
           : ''}</span
       >
     </div>

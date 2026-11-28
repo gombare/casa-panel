@@ -301,12 +301,15 @@ export function devicesOf(hass: Hass, config: PanelConfig): Device[] {
 
 export const roomIdOf = (room: RoomConfig, i: number) => room.id || `stanza-${i}`;
 
+export const todoId = (c: PanelConfig) => (typeof c.todo === 'string' ? c.todo : c.todo?.entity);
+
 /** Normalizza un elenco di entity_id o { entity, name } in solo entity_id. */
 export const entityIds = (list?: (DeviceConfig | string)[]) => (list || []).map((d) => (typeof d === 'string' ? d : d.entity));
 
 /** Nome da mostrare: quello dato in configurazione (stanze, aperture, telecamere, scene), altrimenti il friendly_name. */
 export function labelOf(hass: Hass, config: PanelConfig, entityId: string): string {
   const all: (DeviceConfig | string)[] = [
+    ...(config.todo ? [config.todo] : []),
     ...(config.openings || []),
     ...(config.cameras || []),
     ...(config.scenes || []),

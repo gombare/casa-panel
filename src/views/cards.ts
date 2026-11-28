@@ -6,6 +6,7 @@ import {
   canToggle,
   domainOf,
   entityIds,
+  todoId,
   labelOf,
   fmtKwh,
   fmtPower,
@@ -367,7 +368,14 @@ export function scenesCard(p: CasaPanel, title = 'Scene') {
     <div class="scenes">
       ${scenes.map((s) => {
         const name = nameOf(hass, s.entity, s.name);
-        return html`<button @click=${() => p.act(() => runAction(hass, s.entity, name))}>${name}</button>`;
+        const run = () => p.act(() => runAction(hass, s.entity, name));
+        const asking = p.confirming === s.entity;
+        return html`<button
+          class=${asking ? 'confirming' : ''}
+          @click=${() => (s.confirm ? p.confirmOr(s.entity, run) : run())}
+        >
+          ${asking ? `${s.confirm} Tocca di nuovo` : name}
+        </button>`;
       })}
       ${lights.length
         ? html`<button
@@ -385,3 +393,100 @@ export function scenesCard(p: CasaPanel, title = 'Scene') {
   </div>`;
 }
 
+
+const asList = (v?: string | string[]) => (v === undefined ? undefined : Array.isArray(v) ? v : [v]);
+
+/** Avvisi che compaiono solo quando servono: elettrodomestici in funzione, sale finito, sportello aperto… */
+export function alertsCard(p: CasaPanel) {
+  const hass = p.hass!;
+  const active = (p.config.alerts || []).filter((a) => {
+    const e = hass.states[a.entity];
+    if (!e) return false;
+    const yes = asList(a.state);
+    const no = asList(a.state_not);
+    if (yes) return yes.includes(e.state);
+    if (no) return !no.includes(e.state);
+    return e.state === 'on';
+  });
+  if (!active.length) return nothing;
+  return html`<div class="glass panel">
+    <div class="panel-head"><h3>Avvisi</h3></div>
+    <div class="alerts">
+      ${active.map(
+        (a) => html`<div class="alert ${a.level === 'warn' ? 'warn' : ''}">
+          <span>${a.text}</span>
+          ${a.detail && hass.states[a.detail] ? html`<b>${statusOf(hass, a.detail)}</b>` : nothing}
+        </div>`,
+      )}
+    </div>
+  </div>`;
+}
+
+/** Lista modificabile (todo.*), per esempio la spesa. */
+export function todoCard(p: CasaPanel) {
+  const hass = p.hass!;
+  const id = todoId(p.config);
+  if (!id) return nothing;
+  const e = hass.states[id];
+  if (!e) return html`<div class="glass panel"><p class="muted">Lista: entità ${id} non trovata</p></div>`;
+  const items = p.todoItems || [];
+  const open = items.filter((i) => i.status === 'needs_action');
+  const done = items.filter((i) => i.status === 'completed');
+  const name = labelOf(hass, p.config, id);
+  const add = (form: HTMLFormElement) => {
+    const input = form.querySelector('input')!;
+    const text = input.value.trim();
+    if (!text) return;
+    p.act(async () => {
+      await hass.callService('todo', 'add_item', { item: text }, { entity_id: id });
+      input.value = '';
+      return `Aggiunto: ${text}`;
+    });
+  };
+  const setStatus = (uid: string, status: string) =>
+    p.act(async () => {
+      await hass.callService('todo', 'update_item', { item: uid, status }, { entity_id: id });
+    });
+  return html`<div class="glass panel">
+    <div class="panel-head">
+      <h3>${name}</h3>
+      <span class="muted">${open.length ? `${open.length} da fare` : 'tutto fatto'}</span>
+    </div>
+    <form
+      class="todo-add"
+      @submit=${(ev: Event) => {
+        ev.preventDefault();
+        add(ev.target as HTMLFormElement);
+      }}
+    >
+      <input type="text" placeholder="Aggiungi…" aria-label="Aggiungi alla lista" enterkeyhint="done" />
+      <button type="submit" aria-label="Aggiungi">${icon('plus', 20)}</button>
+    </form>
+    ${p.todoItems === undefined
+      ? html`<p class="muted">Carico la lista…</p>`
+      : html`<div class="list">
+          ${open.map(
+            (i) => html`<button class="todo-item" @click=${() => setStatus(i.uid, 'completed')}>
+              <span class="box"></span>${i.summary}
+            </button>`,
+          )}
+          ${done.slice(0, 5).map(
+            (i) => html`<button class="todo-item done" @click=${() => setStatus(i.uid, 'needs_action')}>
+              <span class="box">${icon('check', 16)}</span>${i.summary}
+            </button>`,
+          )}
+        </div>`}
+    ${done.length
+      ? html`<button
+          class="link-btn"
+          @click=${() =>
+            p.act(async () => {
+              await hass.callService('todo', 'remove_completed_items', {}, { entity_id: id });
+              return 'Completati rimossi';
+            })}
+        >
+          Togli i ${done.length} completati
+        </button>`
+      : nothing}
+  </div>`;
+}

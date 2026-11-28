@@ -5,6 +5,15 @@ export const demoConfig: PanelConfig = {
   title: 'Casa',
   subtitle: 'Casa demo',
   accent: '#f2c14e',
+  clock: new URLSearchParams(location.search).has('tablet'),
+  menu: 'sensor.kinboard_menu',
+  people: ['person.alex'],
+  todo: 'todo.shopping_list',
+  return_after: 120,
+  alerts: [
+    { entity: 'switch.lavastoviglie', state: 'on', text: 'Lavastoviglie in funzione', detail: 'sensor.lavastoviglie_tempo' },
+    { entity: 'binary_sensor.lavastoviglie_sale', text: 'Lavastoviglie: manca il sale', level: 'warn' },
+  ],
   weather: 'weather.casa',
   alarm: 'alarm_control_panel.alarmo',
   energy: {
@@ -25,7 +34,7 @@ export const demoConfig: PanelConfig = {
   cameras: ['camera.tapo_soggiorno', 'camera.tapo_garage', 'camera.baseus_terrazzo'],
   scenes: [
     { entity: 'script.esco', name: 'Esco' },
-    { entity: 'script.buonanotte', name: 'Buonanotte' },
+    { entity: 'script.buonanotte', name: 'Buonanotte', confirm: 'Spengo tutto?' },
     { entity: 'scene.film', name: 'Film' },
   ],
   automations: 'all',

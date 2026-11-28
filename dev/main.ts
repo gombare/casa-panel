@@ -90,6 +90,17 @@ for (const [id, name, state, last] of [
   add(ent(id, state, { friendly_name: name, last_triggered: last ? ago(last) : null }));
 }
 add(ent('script.esco', 'off', { friendly_name: 'Esco' }));
+add(ent('sensor.kinboard_menu', 'Pranzo: Pesce · Cena: Formaggio', { friendly_name: 'Kinboard menu' }));
+add(ent('person.alex', 'home', { friendly_name: 'Alex' }));
+add(ent('sensor.lavastoviglie_tempo', '42', { unit_of_measurement: 'min', friendly_name: 'Tempo rimanente' }));
+add(ent('binary_sensor.lavastoviglie_sale', 'on', { device_class: 'problem', friendly_name: 'Manca il sale' }));
+const todo = [
+  { uid: '1', summary: 'Latte', status: 'needs_action' },
+  { uid: '2', summary: 'Pane', status: 'needs_action' },
+  { uid: '3', summary: 'Cibo gatti', status: 'completed' },
+];
+const syncTodo = () => add(ent('todo.shopping_list', String(todo.filter((t) => t.status === 'needs_action').length), { friendly_name: 'Spesa' }));
+syncTodo();
 add(ent('script.buonanotte', 'off', { friendly_name: 'Buonanotte' }));
 add(ent('scene.film', 'scening', { friendly_name: 'Film' }));
 
@@ -147,8 +158,12 @@ async function callService(domain: string, service: string, data: Record<string,
     else if (service === 'stop_cover') set(id, states[id].state);
     else if (service === 'alarm_disarm') set(id, 'disarmed');
     else if (service.startsWith('alarm_arm_')) set(id, `armed_${service.replace('alarm_arm_', '')}`);
+    else if (domain === 'todo' && service === 'add_item') todo.push({ uid: String(Date.now()), summary: data.item, status: 'needs_action' });
+    else if (domain === 'todo' && service === 'update_item') todo.forEach((t) => t.uid === data.item && (t.status = data.status));
+    else if (domain === 'todo' && service === 'remove_completed_items') todo.splice(0, todo.length, ...todo.filter((t) => t.status !== 'completed'));
     else if (service === 'trigger') set(id, states[id].state, { last_triggered: new Date().toISOString() });
   }
+  if (domain === 'todo') syncTodo();
   recompute();
   publish();
 }
@@ -162,6 +177,7 @@ async function callWS<T>(msg: Record<string, any>): Promise<T> {
     const rows = (vals: number[]) => vals.map((v, i) => ({ start: start + i * 864e5, end: start + (i + 1) * 864e5, change: v }));
     return { 'sensor.casa_energia_totale': rows(used), 'sensor.fotovoltaico_totale': rows(sun) } as T;
   }
+  if (msg.type === 'todo/item/list') return { items: todo.map((t) => ({ ...t })) } as T;
   if (msg.type === 'logbook/get_events') {
     const t = (h: number, m: number) => {
       const d = new Date();

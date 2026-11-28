@@ -3,7 +3,7 @@ import { property, state } from 'lit/decorators.js';
 import { styles } from './styles';
 import { icon, type IconName } from './icons';
 import type { ForecastDay, Hass, PanelConfig, ViewId } from './types';
-import { devicesOf, fmtPower, isUnavailable, roomIdOf, watts, type Device } from './ha';
+import { devicesOf, fmtPower, isUnavailable, roomIdOf, todoId, watts, type Device } from './ha';
 import { renderHome } from './views/home';
 import { renderDevices } from './views/devices';
 import { renderEnergy, loadWeek, type WeekDay } from './views/energy';
@@ -32,10 +32,16 @@ export class CasaPanel extends LitElement {
 
   @property({ attribute: false }) hass?: Hass;
   @property({ type: Boolean }) narrow = false;
-  @property({ attribute: false }) panel?: { config?: PanelConfig };
+  @property({ attribute: false }) panel?: { config?: PanelConfig; url_path?: string };
 
-  @state() view: ViewId = (remember('view') as ViewId) || 'casa';
-  @state() room = remember('room') || '';
+  @state() view: ViewId = 'casa';
+  @state() room = '';
+  @state() todoItems?: { uid: string; summary: string; status: string }[];
+  @state() confirming?: string;
+  private started = false;
+  private idleTimer?: number;
+  private confirmTimer?: number;
+  private todoStamp = '';
   @state() deviceFilter = 'tutte';
   @state() toast?: { text: string; error?: boolean };
   @state() forecast: ForecastDay[] = [];
@@ -57,6 +63,11 @@ export class CasaPanel extends LitElement {
   private unsubForecast?: () => Promise<void>;
   private weekLoadedAt = 0;
   private activityLoadedAt = 0;
+
+  /** Chiave per ricordare vista e stanza separatamente per ogni pannello (Casa, Pannello…). */
+  private key(k: string) {
+    return `${this.panel?.url_path || 'casa'}:${k}`;
+  }
 
   get config(): PanelConfig {
     return this.panel?.config || {};
@@ -87,6 +98,7 @@ export class CasaPanel extends LitElement {
   disconnectedCallback(): void {
     super.disconnectedCallback();
     window.clearInterval(this.camTimer);
+    window.clearTimeout(this.idleTimer);
     this.resizeObs?.disconnect();
     window.removeEventListener('resize', this.place);
     this.unsubForecast?.();
@@ -94,6 +106,25 @@ export class CasaPanel extends LitElement {
   }
 
   protected updated(changed: PropertyValues): void {
+    if (changed.has('panel') && this.panel && !this.started) {
+      this.started = true;
+      const c = this.config;
+      this.view = (remember(this.key('view')) as ViewId) || c.start_view || 'casa';
+      this.room = remember(this.key('room')) || c.start_room || '';
+      if (c.return_after) {
+        const reset = () => this.armIdle();
+        for (const ev of ['pointerdown', 'keydown', 'wheel']) this.addEventListener(ev, reset, { passive: true });
+        this.armIdle();
+      }
+    }
+    if (this.hass && this.config.todo) {
+      const t = this.hass.states[todoId(this.config)!];
+      const stamp = t ? `${t.state}|${t.last_updated}` : '';
+      if (stamp !== this.todoStamp) {
+        this.todoStamp = stamp;
+        this.loadTodo();
+      }
+    }
     if (changed.has('panel')) {
       const c = this.config;
       if (c.accent) this.style.setProperty('--accent', c.accent);
@@ -139,16 +170,54 @@ export class CasaPanel extends LitElement {
     }
   }
 
+  /** Ritorno automatico alla vista iniziale dopo un periodo senza tocchi. */
+  private armIdle() {
+    const secs = this.config.return_after;
+    if (!secs) return;
+    window.clearTimeout(this.idleTimer);
+    this.idleTimer = window.setTimeout(() => {
+      const c = this.config;
+      this.view = c.start_view || 'casa';
+      if (c.start_room) this.room = c.start_room;
+      this.deviceFilter = 'tutte';
+      window.scrollTo?.({ top: 0 });
+    }, secs * 1000);
+  }
+
+  async loadTodo() {
+    const id = todoId(this.config);
+    if (!id || !this.hass) return;
+    try {
+      const res = await this.hass.callWS<{ items: { uid: string; summary: string; status: string }[] }>({ type: 'todo/item/list', entity_id: id });
+      this.todoItems = res.items;
+    } catch {
+      this.todoItems = [];
+    }
+  }
+
+  /** Prima pressione: chiede conferma; seconda entro 4 secondi: esegue. */
+  confirmOr(id: string, run: () => void) {
+    if (this.confirming === id) {
+      this.confirming = undefined;
+      window.clearTimeout(this.confirmTimer);
+      run();
+      return;
+    }
+    this.confirming = id;
+    window.clearTimeout(this.confirmTimer);
+    this.confirmTimer = window.setTimeout(() => (this.confirming = undefined), 4000);
+  }
+
   setView(v: ViewId) {
     this.view = v;
-    remember('view', v);
+    remember(this.key('view'), v);
     this.renderRoot.querySelector('.page')?.scrollIntoView?.({ block: 'start' });
     window.scrollTo?.({ top: 0 });
   }
 
   setRoom(id: string) {
     this.room = id;
-    remember('room', id);
+    remember(this.key('room'), id);
   }
 
   private toggleMenu() {
@@ -180,12 +249,22 @@ export class CasaPanel extends LitElement {
               ${icon('menu', 20)}
             </button>`
           : nothing}
-        <div>
-          <h1>${c.title || 'Casa'}</h1>
-          ${c.subtitle ? html`<p>${c.subtitle}</p>` : nothing}
-        </div>
+        ${c.clock ? this.renderClock() : html`<div>
+              <h1>${c.title || 'Casa'}</h1>
+              ${c.subtitle ? html`<p>${c.subtitle}</p>` : nothing}
+              ${this.renderMenu()}
+            </div>`}
       </div>
       <div class="pills">
+        ${(c.people || []).map((id) => {
+          const e = hass.states[id];
+          if (!e) return nothing;
+          const home = e.state === 'home';
+          const where = home ? 'a casa' : e.state === 'not_home' ? 'fuori' : e.state;
+          return html`<div class="pill">
+            <span class="dot" style="background: ${home ? 'var(--ok)' : 'var(--ink-2)'}"></span>${e.attributes.friendly_name || id} ${where}
+          </div>`;
+        })}
         ${solar !== undefined
           ? html`<div class="pill" style="color: var(--ink)">
               <span style="color: var(--accent); display: flex">${icon('sun', 18)}</span>${solar >= 10 ? `${fmtPower(solar)} dal sole` : 'Sole: niente'}
@@ -198,6 +277,26 @@ export class CasaPanel extends LitElement {
           : nothing}
       </div>
     </header>`;
+  }
+
+  private renderMenu() {
+    const id = this.config.menu;
+    const e = id ? this.hass!.states[id] : undefined;
+    if (!e || isUnavailable(e) || !e.state.trim()) return nothing;
+    return html`<p class="menu">${e.state}</p>`;
+  }
+
+  private renderClock() {
+    void this.tick; // si aggiorna a ogni giro del timer
+    const now = new Date();
+    const time = now.toLocaleTimeString('it-IT', { hour: '2-digit', minute: '2-digit' });
+    const d = now.toLocaleDateString('it-IT', { weekday: 'long', day: 'numeric', month: 'long' });
+    const date = d.charAt(0).toUpperCase() + d.slice(1);
+    return html`<div class="clock">
+      <h1>${time}</h1>
+      <p>${date}</p>
+      ${this.renderMenu()}
+    </div>`;
   }
 
   private renderView() {

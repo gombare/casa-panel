@@ -1,7 +1,7 @@
 import { html, nothing } from 'lit';
 import type { CasaPanel } from '../casa-panel';
 import { roomIdOf, kindOf } from '../ha';
-import { alarmCard, climateCard, deviceCard, openingsCard, scenesCard, solarCard, weatherCard } from './cards';
+import { alarmCard, alertsCard, climateCard, deviceCard, openingsCard, scenesCard, solarCard, todoCard, weatherCard } from './cards';
 
 export function renderHome(p: CasaPanel) {
   const rooms = p.config.rooms || [];
@@ -27,13 +27,13 @@ export function renderHome(p: CasaPanel) {
     </div>
     <div class="layout">
       <div class="main">
-        ${room.climate ? climateCard(p, room.climate) : nothing}
+        ${alertsCard(p)} ${room.climate ? climateCard(p, room.climate) : nothing}
         ${sorted.length
           ? html`<div class="grid">${sorted.map((d) => deviceCard(p, d))}</div>`
           : html`<div class="glass empty">Nessun dispositivo in ${room.name}.</div>`}
         ${scenesCard(p, 'Scene e controlli rapidi')}
       </div>
-      <div class="side">${solarCard(p)} ${weatherCard(p)} ${alarmCard(p)} ${openingsCard(p)}</div>
+      <div class="side">${solarCard(p)} ${weatherCard(p)} ${todoCard(p)} ${alarmCard(p)} ${openingsCard(p)}</div>
     </div>
   `;
 }

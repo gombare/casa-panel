@@ -115,6 +115,23 @@ export const styles = css`
     font-size: 14px;
     color: var(--ink-2);
   }
+  .clock h1 {
+    font-size: 56px;
+    font-weight: 650;
+    line-height: 1;
+    letter-spacing: -0.02em;
+    font-variant-numeric: tabular-nums;
+  }
+  .clock p {
+    margin-top: 6px;
+    font-size: 16px;
+    color: var(--ink-2);
+  }
+  .brand p.menu {
+    margin-top: 6px;
+    font-size: 14px;
+    color: var(--ink);
+  }
   .pills {
     display: flex;
     flex-wrap: wrap;
@@ -746,6 +763,111 @@ export const styles = css`
     background: var(--glass-strong);
     font-size: 15px;
     font-weight: 500;
+  }
+
+  /* ---------- avvisi ---------- */
+  .alerts {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+  .alert {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 12px 14px;
+    border-radius: 16px;
+    background: var(--well);
+    font-size: 14px;
+  }
+  .alert.warn {
+    background: rgba(232, 137, 107, 0.22);
+    border: 1px solid rgba(232, 137, 107, 0.5);
+  }
+  .alert b {
+    font-weight: 600;
+    white-space: nowrap;
+  }
+
+  /* ---------- lista ---------- */
+  .todo-add {
+    display: flex;
+    gap: 8px;
+  }
+  .todo-add input {
+    flex: 1;
+    min-width: 0;
+    min-height: 44px;
+    padding: 0 14px;
+    border-radius: 14px;
+    border: 1px solid var(--glass-line);
+    background: var(--well);
+    color: var(--ink);
+    font: inherit;
+    font-size: 15px;
+  }
+  .todo-add button {
+    width: 44px;
+    height: 44px;
+    border-radius: 14px;
+    border: 0;
+    background: var(--accent);
+    color: var(--on-tint);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0;
+  }
+  .todo-item {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    width: 100%;
+    min-height: 48px;
+    padding: 6px 0;
+    border: 0;
+    border-top: 1px solid var(--hair);
+    background: transparent;
+    text-align: left;
+    font-size: 15px;
+  }
+  .todo-item:first-child {
+    border-top: 0;
+  }
+  .todo-item .box {
+    flex: none;
+    width: 24px;
+    height: 24px;
+    border-radius: 8px;
+    border: 2px solid var(--ink-2);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .todo-item.done {
+    color: var(--ink-2);
+    text-decoration: line-through;
+  }
+  .todo-item.done .box {
+    background: var(--ink-2);
+    border-color: var(--ink-2);
+    color: var(--on-tint);
+  }
+  .link-btn {
+    align-self: flex-start;
+    min-height: 44px;
+    padding: 0 4px;
+    border: 0;
+    background: transparent;
+    color: var(--ink-2);
+    font-size: 13px;
+    text-decoration: underline;
+  }
+  .scenes button.confirming {
+    background: var(--warn);
+    border-color: var(--warn);
+    color: var(--on-tint);
   }
 
   /* ---------- barra in basso ---------- */
