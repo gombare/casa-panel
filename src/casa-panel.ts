@@ -111,6 +111,10 @@ export class CasaPanel extends LitElement {
       const c = this.config;
       this.view = (remember(this.key('view')) as ViewId) || c.start_view || 'casa';
       this.room = remember(this.key('room')) || c.start_room || '';
+      // Con ?kiosk nell'indirizzo (tablet a muro) nasconde la barra laterale di Home Assistant.
+      if (new URLSearchParams(location.search).has('kiosk')) {
+        this.dispatchEvent(new CustomEvent('hass-dock-sidebar', { detail: { dock: 'always_hidden' }, bubbles: true, composed: true }));
+      }
       if (c.return_after) {
         const reset = () => this.armIdle();
         for (const ev of ['pointerdown', 'keydown', 'wheel']) this.addEventListener(ev, reset, { passive: true });

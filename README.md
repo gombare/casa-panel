@@ -50,6 +50,8 @@ panel_custom:
 
 Ogni pannello ricorda separatamente l'ultima sezione e stanza aperte.
 
+Sul tablet a muro apri il pannello con `?kiosk` in fondo all'indirizzo (ad esempio `http://192.168.1.10/pannello?kiosk`): la barra laterale di Home Assistant viene nascosta su quel dispositivo.
+
 ## Configurazione
 
 Tutto sta sotto `config:` nel blocco `panel_custom`. Nessuna chiave è obbligatoria: le sezioni senza dati mostrano un messaggio che spiega cosa aggiungere.
