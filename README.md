@@ -25,6 +25,31 @@ Ogni azione mostra una conferma in basso; se Home Assistant risponde con un erro
 
 Dopo ogni aggiornamento del file cambia il numero in `?v=` dentro `module_url`, altrimenti il browser continua a usare la versione vecchia.
 
+### Più pannelli con la stessa configurazione
+
+Puoi registrare il pannello più volte, ad esempio uno per il telefono e uno per il tablet a muro, riusando la configurazione con un'ancora YAML:
+
+```yaml
+panel_custom:
+  - name: casa-panel
+    url_path: casa
+    sidebar_title: Casa
+    module_url: /local/casa-panel/casa-panel.js?v=1
+    config: &casa
+      title: Casa
+      # … stanze, allarme, meteo …
+  - name: casa-panel
+    url_path: pannello
+    sidebar_title: Pannello
+    module_url: /local/casa-panel/casa-panel.js?v=1
+    config:
+      <<: *casa
+      clock: true
+      return_after: 120
+```
+
+Ogni pannello ricorda separatamente l'ultima sezione e stanza aperte.
+
 ## Configurazione
 
 Tutto sta sotto `config:` nel blocco `panel_custom`. Nessuna chiave è obbligatoria: le sezioni senza dati mostrano un messaggio che spiega cosa aggiungere.
@@ -32,6 +57,13 @@ Tutto sta sotto `config:` nel blocco `panel_custom`. Nessuna chiave è obbligato
 | Chiave | Descrizione |
 | --- | --- |
 | `title`, `subtitle` | Titolo e sottotitolo in alto. |
+| `clock` | `true` mostra ora e data al posto del titolo: pensato per il tablet a muro. |
+| `menu` | Sensore con il menù del giorno, mostrato sotto il titolo o la data. |
+| `people` | Persone (`person.*`) mostrate in alto come a casa o fuori. |
+| `alerts` | Avvisi che compaiono solo quando servono. Ogni voce ha `entity`, `text`, e `state` oppure `state_not` (uno stato o un elenco); facoltativi `detail` (entità il cui valore va accanto al testo) e `level: warn`. Senza `state` né `state_not` l'avviso compare quando l'entità è `on`. |
+| `todo` | Lista `todo.*` da vedere e modificare, ad esempio la spesa: entity_id o `{ entity, name }`. |
+| `start_view`, `start_room` | Sezione (`casa`, `dispositivi`, `energia`, `sicurezza`, `automazioni`) e stanza con cui si apre il pannello. |
+| `return_after` | Secondi senza tocchi dopo cui il pannello torna a sezione e stanza iniziali. |
 | `accent` | Colore principale (card accese, pulsanti attivi). |
 | `background` | Immagine dietro al vetro, ad esempio una foto del soggiorno in `/local/casa-panel/sfondo.jpg`. |
 | `blur` | `false` disattiva la sfocatura del vetro, utile su tablet poco potenti. |
@@ -40,7 +72,7 @@ Tutto sta sotto `config:` nel blocco `panel_custom`. Nessuna chiave è obbligato
 | `energy` | Sensori del fotovoltaico e dei consumi, vedi l'esempio. Le unità (W, kW, Wh, kWh) vengono convertite da sole. |
 | `openings` | Sensori di apertura `binary_sensor.*` per la lista porte e finestre e per il registro eventi. Ogni voce può essere un entity_id o `{ entity, name }` per darle un nome leggibile. |
 | `cameras` | Telecamere per la sezione Sicurezza; se manca usa quelle elencate nelle stanze. |
-| `scenes` | Scene, script o pulsanti da avviare con un tocco. |
+| `scenes` | Scene, script o pulsanti da avviare con un tocco. Con `confirm: "Testo?"` serve un secondo tocco per confermare. |
 | `automations` | `all` oppure un elenco di `automation.*`. |
 | `rooms` | Le stanze: `name`, `climate` facoltativo e `devices`. Un dispositivo può essere un entity_id o un oggetto con `entity`, `name` e `power` (sensore di potenza da mostrare). |
 
