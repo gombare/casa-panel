@@ -90,5 +90,13 @@ export const demoConfig: PanelConfig = {
         'camera.baseus_terrazzo',
       ],
     },
+    {
+      name: 'Lavanderia',
+      climate: 'humidifier.deumidificatore',
+      devices: [
+        { entity: 'humidifier.deumidificatore', name: 'Deumidificatore' },
+        { entity: 'switch.asciugatrice', name: 'Asciugatrice' },
+      ],
+    },
   ],
 };

@@ -49,6 +49,9 @@ const EN: Record<string, string> = {
   Pane: 'Bread',
   Detersivo: 'Detergent',
   Spesa: 'Groceries',
+  Lavanderia: 'Laundry room',
+  Deumidificatore: 'Dehumidifier',
+  Asciugatrice: 'Dryer',
   '3,3 kWp': '3.3 kWp',
 };
 

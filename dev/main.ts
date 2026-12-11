@@ -40,6 +40,20 @@ add(ent('light.specchio_bagno', 'unavailable', { supported_color_modes: ['onoff'
 add(ent('media_player.tv_philips', 'off', { friendly_name: 'TV Philips' }));
 add(ent('switch.lavastoviglie', 'on', { friendly_name: 'Lavastoviglie' }));
 add(ent('switch.ciabatta_meross', 'on', { friendly_name: 'Ciabatta Meross' }));
+add(
+  ent('humidifier.deumidificatore', 'on', {
+    friendly_name: 'Deumidificatore',
+    device_class: 'dehumidifier',
+    current_humidity: 58,
+    humidity: 50,
+    min_humidity: 30,
+    max_humidity: 80,
+    target_humidity_step: 5,
+    mode: 'continuous',
+    available_modes: ['continuous', 'auto', 'sleep'],
+  }),
+);
+add(ent('switch.asciugatrice', 'off', { friendly_name: 'Asciugatrice' }));
 add(ent('switch.luci_terrazzo', 'off', { friendly_name: 'Luci terrazzo' }));
 add(ent('cover.porta_garage', 'closed', { device_class: 'garage', friendly_name: 'Porta garage' }));
 add(
@@ -164,6 +178,8 @@ async function callService(domain: string, service: string, data: Record<string,
       } else set(id, 'on');
     } else if (service === 'turn_off') set(id, d === 'light' ? 'off' : d === 'media_player' ? 'off' : 'off');
     else if (service === 'set_temperature') set(id, states[id].state, { temperature: data.temperature });
+    else if (service === 'set_humidity') set(id, states[id].state, { humidity: data.humidity });
+    else if (service === 'set_mode') set(id, states[id].state, { mode: data.mode });
     else if (service === 'set_hvac_mode') set(id, data.hvac_mode);
     else if (service === 'open_cover') set(id, 'open');
     else if (service === 'close_cover') set(id, 'closed');

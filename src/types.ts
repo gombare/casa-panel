@@ -42,7 +42,7 @@ export interface DeviceConfig {
 export interface RoomConfig {
   id?: string;
   name: string;
-  /** Entità climate mostrata in grande in cima alla stanza. */
+  /** Climate or humidifier entity shown large at the top of the room. */
   climate?: string;
   devices: (DeviceConfig | string)[];
 }

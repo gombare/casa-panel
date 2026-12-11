@@ -18,7 +18,7 @@ It shows up as an entry in the Home Assistant sidebar and uses Home Assistant's 
 
 | Section | What it shows |
 | --- | --- |
-| **Casa** (home) | One tab per room: the climate entity front and centre (temperature and mode), device cards that light up when on, light brightness, covers and garage doors, cameras, scenes. On the side: solar production, weather with forecast, shopping list, alarm, doors and windows. Alerts appear at the top only when something needs attention. |
+| **Casa** (home) | One tab per room: the climate entity front and centre (temperature and mode, or target humidity for a dehumidifier), device cards that light up when on, light brightness, covers and garage doors, cameras, scenes. On the side: solar production, weather with forecast, shopping list, alarm, doors and windows. Alerts appear at the top only when something needs attention. |
 | **Dispositivi** (devices) | Every device in one grid, filterable by room, with state and power draw. Above it, the house's screens (wall tablet, e-reader…) with battery, screen state and last check-in. |
 | **Energia** (energy) | Live consumption, production and grid exchange, the last 7 days from Home Assistant's statistics, the share covered by solar, and what is drawing power right now. |
 | **Sicurezza** (security) | Camera snapshots (refreshed every 10 seconds), alarm modes, doors and windows, and today's events from the logbook. |
@@ -88,9 +88,9 @@ Everything goes under `config:` in the `panel_custom` block. No key is required:
 | `cameras` | Cameras for the Security section; when missing, the cameras listed in the rooms are used. |
 | `scenes` | Scenes, scripts or buttons to run with one tap. With `confirm: "Text?"` a second tap is needed. |
 | `automations` | `all`, or a list of `automation.*` entities. |
-| `rooms` | The rooms: `name`, an optional `climate`, and `devices`. A device can be an entity ID or an object with `entity`, `name` and `power` (a power sensor to show). |
+| `rooms` | The rooms: `name`, an optional `climate` (a `climate.*` or `humidifier.*` entity shown large at the top), and `devices`. A device can be an entity ID or an object with `entity`, `name` and `power` (a power sensor to show). |
 
-Supported domains in rooms: `light`, `switch`, `input_boolean`, `fan`, `media_player`, `cover`, `climate`, `camera`, `lock`, `binary_sensor`, `sensor`, `scene`, `script`, `button`.
+Supported domains in rooms: `light`, `switch`, `input_boolean`, `fan`, `humidifier`, `media_player`, `cover`, `climate`, `camera`, `lock`, `binary_sensor`, `sensor`, `scene`, `script`, `button`.
 
 ## Development
 

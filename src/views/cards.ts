@@ -9,6 +9,7 @@ import {
   entityIds,
   todoId,
   labelOf,
+  fmt,
   fmtKwh,
   fmtPower,
   fmtTemp,
@@ -140,8 +141,78 @@ export function deviceCard(p: CasaPanel, d: Device, opts: { showRoom?: boolean }
   </div>`;
 }
 
-/** Clima in grande in cima alla stanza. */
+/** Humidifier or dehumidifier, large at the top of the room: target humidity, modes and on/off. */
+function humidityCard(p: CasaPanel, entity: string) {
+  const hass = p.hass!;
+  const e = hass.states[entity];
+  const name = nameOf(hass, entity);
+  if (!e) return html`<div class="glass climate"><p class="muted">${t.climateMissing(entity)}</p></div>`;
+  const step = Number(e.attributes.target_humidity_step) || 5;
+  const min = Number(e.attributes.min_humidity ?? 30);
+  const max = Number(e.attributes.max_humidity ?? 80);
+  const target = Number(e.attributes.humidity);
+  const current = e.attributes.current_humidity;
+  const off = e.state !== 'on';
+  const down = isUnavailable(e) || Number.isNaN(target);
+  const pct = (n: number) => `${fmt(n, 0)}%`;
+  const set = (v: number) =>
+    p.act(async () => {
+      const h = Math.min(max, Math.max(min, Math.round(v / step) * step));
+      await hass.callService('humidifier', 'set_humidity', { humidity: h }, { entity_id: entity });
+      return t.humMsg(name, pct(h));
+    });
+  const modes: string[] = e.attributes.available_modes || [];
+  const label = (m: string) => t.humModes[m] || m;
+  const chip = (pressed: boolean, text: string, run: () => Promise<string>) =>
+    html`<button aria-pressed=${pressed ? 'true' : 'false'} ?disabled=${isUnavailable(e)} @click=${() => p.act(run)}>
+      ${text}
+    </button>`;
+  return html`<div class="glass climate">
+    <div class="row">
+      <div>
+        <div class="muted">${name}</div>
+        <div style="display: flex; align-items: baseline; gap: 10px; margin-top: 6px; flex-wrap: wrap">
+          <span class="big">${Number.isNaN(target) ? '—' : pct(target)}</span>
+          <span class="muted"
+            >${isUnavailable(e) ? t.unreachable : off ? t.climateIsOff : t.humTarget}${current !== undefined
+              ? ` · ${t.humidity(pct(Number(current)))}`
+              : ''}</span
+          >
+        </div>
+      </div>
+      <div class="stepper">
+        <button aria-label=${t.lowerHumidity} ?disabled=${down || target <= min} @click=${() => set(target - step)}>
+          ${icon('minus', 22)}
+        </button>
+        <button aria-label=${t.raiseHumidity} ?disabled=${down || target >= max} @click=${() => set(target + step)}>
+          ${icon('plus', 22)}
+        </button>
+      </div>
+    </div>
+    <div class="modes" role="group" aria-label=${t.modes}>
+      ${chip(off, t.humOff, async () => {
+        await hass.callService('humidifier', 'turn_off', {}, { entity_id: entity });
+        return `${name}: ${t.humOff.toLowerCase()}`;
+      })}
+      ${modes.length
+        ? modes.map((m) =>
+            chip(!off && e.attributes.mode === m, label(m), async () => {
+              if (off) await hass.callService('humidifier', 'turn_on', {}, { entity_id: entity });
+              await hass.callService('humidifier', 'set_mode', { mode: m }, { entity_id: entity });
+              return `${name}: ${label(m).toLowerCase()}`;
+            }),
+          )
+        : chip(!off, t.humRunning, async () => {
+            await hass.callService('humidifier', 'turn_on', {}, { entity_id: entity });
+            return `${name}: ${t.humRunning.toLowerCase()}`;
+          })}
+    </div>
+  </div>`;
+}
+
+/** Climate (or humidifier) shown large at the top of the room. */
 export function climateCard(p: CasaPanel, entity: string) {
+  if (entity.startsWith('humidifier.')) return humidityCard(p, entity);
   const hass = p.hass!;
   const e = hass.states[entity];
   const name = nameOf(hass, entity);

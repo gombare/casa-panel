@@ -162,6 +162,7 @@ export function iconOf(hass: Hass, entityId: string): IconName {
       return 'play';
     case 'switch':
       if (domainOf(entityId) === 'fan') return 'fan';
+      if (domainOf(entityId) === 'humidifier') return 'drop';
       if (/lav|wash|dish|asciug|dryer/i.test(entityId + (e?.attributes.friendly_name || ''))) return 'wash';
       return 'plug';
     default:
@@ -227,6 +228,11 @@ export function statusOf(hass: Hass, entityId: string): string {
       if (e.state !== 'on') return t.off;
       return supportsBrightness(e) ? `${t.on} · ${brightnessPct(e)}%` : t.on;
     case 'switch':
+      if (domainOf(entityId) === 'humidifier') {
+        const cur = e.attributes.current_humidity;
+        const base = e.state === 'on' ? t.humRunning : t.humOff;
+        return cur !== undefined ? `${base} · ${t.humidity(`${fmt(Number(cur), 0)}%`)}` : base;
+      }
       return e.state === 'on' ? t.on : t.off;
     case 'media': {
       if (e.state === 'off' || e.state === 'standby') return t.off;
