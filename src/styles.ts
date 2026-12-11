@@ -544,6 +544,31 @@ export const styles = css`
     color: var(--on-tint);
     border-color: var(--ink);
   }
+  .timer {
+    align-self: flex-start;
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 44px;
+    padding: 0 6px 0 14px;
+    border-radius: 999px;
+    border: 1px solid var(--glass-line);
+    font-size: 14px;
+  }
+  .timer.active {
+    border-color: var(--accent);
+  }
+  .timer select {
+    color-scheme: dark;
+    min-height: 40px;
+    padding: 0 8px;
+    border: 0;
+    border-radius: 999px;
+    background: var(--glass-strong);
+    color: inherit;
+    font: inherit;
+    font-weight: 600;
+  }
 
   /* ---------- liste ---------- */
   .list {

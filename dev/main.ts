@@ -55,8 +55,18 @@ add(
 );
 add(ent('switch.asciugatrice', 'off', { friendly_name: 'Asciugatrice' }));
 add(ent('sensor.deumidificatore_temperatura', '19', { friendly_name: 'Deumidificatore Temperatura', device_class: 'temperature', unit_of_measurement: '°C' }));
-// Registry entries: the dehumidifier and its temperature sensor belong to the same device.
-const entities = { 'humidifier.deumidificatore': { device_id: 'dehum' }, 'sensor.deumidificatore_temperatura': { device_id: 'dehum' } };
+add(
+  ent('select.deumidificatore_timer', 'cancel', {
+    friendly_name: 'Deumidificatore Timer',
+    options: ['cancel', ...Array.from({ length: 24 }, (_, i) => `${i + 1}h`)],
+  }),
+);
+// Registry entries: the dehumidifier, its temperature sensor and its timer belong to the same device.
+const entities = {
+  'humidifier.deumidificatore': { device_id: 'dehum' },
+  'sensor.deumidificatore_temperatura': { device_id: 'dehum' },
+  'select.deumidificatore_timer': { device_id: 'dehum' },
+};
 add(ent('switch.luci_terrazzo', 'off', { friendly_name: 'Luci terrazzo' }));
 add(ent('cover.porta_garage', 'closed', { device_class: 'garage', friendly_name: 'Porta garage' }));
 add(
@@ -183,6 +193,7 @@ async function callService(domain: string, service: string, data: Record<string,
     else if (service === 'set_temperature') set(id, states[id].state, { temperature: data.temperature });
     else if (service === 'set_humidity') set(id, states[id].state, { humidity: data.humidity });
     else if (service === 'set_mode') set(id, states[id].state, { mode: data.mode });
+    else if (service === 'select_option') set(id, data.option);
     else if (service === 'set_hvac_mode') set(id, data.hvac_mode);
     else if (service === 'open_cover') set(id, 'open');
     else if (service === 'close_cover') set(id, 'closed');

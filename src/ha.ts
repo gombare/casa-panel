@@ -224,17 +224,30 @@ export function brightnessPct(e?: HassEntity): number {
 
 export const hvacLabel = (m: string) => t.hvac[m] || m;
 
-/** A temperature sensor on the same device as `entityId` (for example the one built into a dehumidifier). */
-export function deviceTemperature(hass: Hass, entityId: string): string | undefined {
+/** Another entity on the same device as `entityId` that matches `test`. */
+function sameDevice(hass: Hass, entityId: string, test: (id: string, e: HassEntity) => boolean): string | undefined {
   const device = hass.entities?.[entityId]?.device_id;
   if (!device || !hass.entities) return undefined;
   return Object.keys(hass.entities).find(
-    (id) =>
-      id.startsWith('sensor.') &&
-      hass.entities![id].device_id === device &&
-      hass.states[id]?.attributes.device_class === 'temperature' &&
-      !isUnavailable(hass.states[id]),
+    (id) => id !== entityId && hass.entities![id].device_id === device && !!hass.states[id] && test(id, hass.states[id]),
   );
+}
+
+/** A temperature sensor on the same device as `entityId` (for example the one built into a dehumidifier). */
+export const deviceTemperature = (hass: Hass, entityId: string) =>
+  sameDevice(hass, entityId, (id, e) => id.startsWith('sensor.') && e.attributes.device_class === 'temperature' && !isUnavailable(e));
+
+/** A timer (select.* with "timer" in its ID or name) on the same device as `entityId`. */
+export const deviceTimer = (hass: Hass, entityId: string) =>
+  sameDevice(hass, entityId, (id, e) => id.startsWith('select.') && /timer/i.test(`${id} ${e.attributes.friendly_name || ''}`) && Array.isArray(e.attributes.options));
+
+/** Readable label for a timer option: "cancel" → "none", "3h" → "3 hours". */
+export function timerLabel(option: string): string {
+  if (/^(cancel|off|none|0h?)$/i.test(option)) return t.timerNone;
+  const h = option.match(/^(\d+)\s*h$/i);
+  if (h) return t.hours(Number(h[1]));
+  const m = option.match(/^(\d+)\s*(m|min)$/i);
+  return m ? t.minutes(Number(m[1])) : option;
 }
 
 /** Current humidity and, when the device has one, its temperature: "humidity 41% · 25 °C". */

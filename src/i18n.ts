@@ -125,6 +125,11 @@ const en = {
   lowerHumidity: 'Lower the target humidity',
   raiseHumidity: 'Raise the target humidity',
   humMsg: (n: string, p: string) => `${n}: target ${p}`,
+  timer: 'Timer',
+  timerNone: 'none',
+  hours: (n: number) => plural(n, '1 hour', `${n} hours`),
+  minutes: (n: number) => `${n} min`,
+  timerMsg: (n: string, v: string) => `${n}: timer ${v}`,
   humModes: {
     continuous: 'Continuous',
     auto: 'Auto',
@@ -408,6 +413,11 @@ const it: Strings = {
   lowerHumidity: 'Abbassa l’umidità obiettivo',
   raiseHumidity: 'Alza l’umidità obiettivo',
   humMsg: (n, p) => `${n}: obiettivo ${p}`,
+  timer: 'Timer',
+  timerNone: 'nessuno',
+  hours: (n) => plural(n, '1 ora', `${n} ore`),
+  minutes: (n) => `${n} min`,
+  timerMsg: (n, v) => `${n}: timer ${v}`,
   humModes: {
     continuous: 'Continuo',
     auto: 'Auto',

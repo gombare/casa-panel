@@ -15,6 +15,8 @@ import {
   fmtTemp,
   hvacLabel,
   humidityDetail,
+  deviceTimer,
+  timerLabel,
   iconOf,
   isOn,
   isUnavailable,
@@ -206,7 +208,34 @@ function humidityCard(p: CasaPanel, entity: string) {
             return `${name}: ${t.humRunning.toLowerCase()}`;
           })}
     </div>
+    ${timerSelect(p, entity, name)}
   </div>`;
+}
+
+/** Timer of the same device (for example "switch off in 3 hours"), as a compact drop-down. */
+function timerSelect(p: CasaPanel, entity: string, name: string) {
+  const hass = p.hass!;
+  const id = deviceTimer(hass, entity);
+  if (!id) return nothing;
+  const e = hass.states[id];
+  const options: string[] = e.attributes.options;
+  const active = timerLabel(e.state) !== t.timerNone;
+  return html`<label class="timer ${active ? 'active' : ''}">
+    ${icon('clock', 18)} ${t.timer}
+    <select
+      .value=${e.state}
+      ?disabled=${isUnavailable(e)}
+      @change=${(ev: Event) => {
+        const option = (ev.target as HTMLSelectElement).value;
+        p.act(async () => {
+          await hass.callService('select', 'select_option', { option }, { entity_id: id });
+          return t.timerMsg(name, timerLabel(option));
+        });
+      }}
+    >
+      ${options.map((o) => html`<option value=${o} ?selected=${o === e.state}>${timerLabel(o)}</option>`)}
+    </select>
+  </label>`;
 }
 
 /** Climate (or humidifier) shown large at the top of the room. */

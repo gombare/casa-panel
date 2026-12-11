@@ -88,7 +88,7 @@ Everything goes under `config:` in the `panel_custom` block. No key is required:
 | `cameras` | Cameras for the Security section; when missing, the cameras listed in the rooms are used. |
 | `scenes` | Scenes, scripts or buttons to run with one tap. With `confirm: "Text?"` a second tap is needed. |
 | `automations` | `all`, or a list of `automation.*` entities. |
-| `rooms` | The rooms: `name`, an optional `climate` (a `climate.*` or `humidifier.*` entity shown large at the top; for a humidifier, a temperature sensor on the same device is shown too), and `devices`. A device can be an entity ID or an object with `entity`, `name` and `power` (a power sensor to show). |
+| `rooms` | The rooms: `name`, an optional `climate` (a `climate.*` or `humidifier.*` entity shown large at the top; for a humidifier, a temperature sensor and a timer `select` on the same device are shown too), and `devices`. A device can be an entity ID or an object with `entity`, `name` and `power` (a power sensor to show). |
 
 Supported domains in rooms: `light`, `switch`, `input_boolean`, `fan`, `humidifier`, `media_player`, `cover`, `climate`, `camera`, `lock`, `binary_sensor`, `sensor`, `scene`, `script`, `button`.
 
