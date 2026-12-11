@@ -173,6 +173,14 @@ export function iconOf(hass: Hass, entityId: string): IconName {
 /** Nome del tipo di dispositivo nella lingua corrente. */
 export const kindLabel = (k: Kind) => t.kind[k];
 
+/** Type of a single device, a bit more precise than its kind (a dehumidifier is not a plug). */
+export function typeLabelOf(hass: Hass, entityId: string): string {
+  if (domainOf(entityId) === 'humidifier') {
+    return t.kind[hass.states[entityId]?.attributes.device_class === 'dehumidifier' ? 'dehumidifier' : 'humidifier'];
+  }
+  return kindLabel(kindOf(hass, entityId));
+}
+
 /** Il dispositivo è "attivo"? Decide colore della card e conteggi. */
 export function isOn(hass: Hass, entityId: string): boolean {
   const e = hass.states[entityId];

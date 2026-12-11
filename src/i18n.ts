@@ -54,6 +54,8 @@ const en = {
     lock: 'Lock',
     action: 'Action',
     other: 'Device',
+    humidifier: 'Humidifier',
+    dehumidifier: 'Dehumidifier',
   } as Record<string, string>,
   hvac: {
     off: 'Off',
@@ -338,6 +340,8 @@ const it: Strings = {
     lock: 'Serratura',
     action: 'Azione',
     other: 'Dispositivo',
+    humidifier: 'Umidificatore',
+    dehumidifier: 'Deumidificatore',
   },
   hvac: {
     off: 'Spento',

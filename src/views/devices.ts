@@ -3,7 +3,7 @@ import type { CasaPanel } from '../casa-panel';
 import { icon } from '../icons';
 import { t } from '../i18n';
 import {
-  kindLabel,
+  typeLabelOf,
   canToggle,
   fmtPower,
   iconOf,
@@ -62,7 +62,7 @@ export function renderDevices(p: CasaPanel) {
               </div>
               <div>
                 <div class="name">${d.name}</div>
-                <div class="status">${d.room} · ${kindLabel(k)}</div>
+                <div class="status">${d.room} · ${typeLabelOf(hass, d.entity)}</div>
               </div>
               <div class="meta">
                 <span class="muted">${statusOf(hass, d.entity)}</span>
