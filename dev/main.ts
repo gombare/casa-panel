@@ -54,6 +54,9 @@ add(
   }),
 );
 add(ent('switch.asciugatrice', 'off', { friendly_name: 'Asciugatrice' }));
+add(ent('sensor.deumidificatore_temperatura', '19', { friendly_name: 'Deumidificatore Temperatura', device_class: 'temperature', unit_of_measurement: '°C' }));
+// Registry entries: the dehumidifier and its temperature sensor belong to the same device.
+const entities = { 'humidifier.deumidificatore': { device_id: 'dehum' }, 'sensor.deumidificatore_temperatura': { device_id: 'dehum' } };
 add(ent('switch.luci_terrazzo', 'off', { friendly_name: 'Luci terrazzo' }));
 add(ent('cover.porta_garage', 'closed', { device_class: 'garage', friendly_name: 'Porta garage' }));
 add(
@@ -252,7 +255,7 @@ const connection = {
 
 const panel = document.querySelector('casa-panel')!;
 function publish() {
-  const hass: Hass = { states: { ...states }, user: { name: 'Alex' }, language: lang, connection, callService, callWS };
+  const hass: Hass = { states: { ...states }, user: { name: 'Alex' }, language: lang, entities, connection, callService, callWS };
   panel.hass = hass;
 }
 

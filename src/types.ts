@@ -20,6 +20,8 @@ export interface Hass {
   user?: { name: string };
   language?: string;
   locale?: { language: string };
+  /** Entity registry entries the frontend keeps (used to find sensors on the same device). */
+  entities?: Record<string, { device_id?: string }>;
   connection: HassConnection;
   callService(
     domain: string,

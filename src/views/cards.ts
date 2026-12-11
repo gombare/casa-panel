@@ -14,6 +14,7 @@ import {
   fmtPower,
   fmtTemp,
   hvacLabel,
+  humidityDetail,
   iconOf,
   isOn,
   isUnavailable,
@@ -151,7 +152,7 @@ function humidityCard(p: CasaPanel, entity: string) {
   const min = Number(e.attributes.min_humidity ?? 30);
   const max = Number(e.attributes.max_humidity ?? 80);
   const target = Number(e.attributes.humidity);
-  const current = e.attributes.current_humidity;
+  const detail = humidityDetail(hass, entity);
   const off = e.state !== 'on';
   const down = isUnavailable(e) || Number.isNaN(target);
   const pct = (n: number) => `${fmt(n, 0)}%`;
@@ -174,9 +175,7 @@ function humidityCard(p: CasaPanel, entity: string) {
         <div style="display: flex; align-items: baseline; gap: 10px; margin-top: 6px; flex-wrap: wrap">
           <span class="big">${Number.isNaN(target) ? '—' : pct(target)}</span>
           <span class="muted"
-            >${isUnavailable(e) ? t.unreachable : off ? t.climateIsOff : t.humTarget}${current !== undefined
-              ? ` · ${t.humidity(pct(Number(current)))}`
-              : ''}</span
+            >${isUnavailable(e) ? t.unreachable : off ? t.climateIsOff : t.humTarget}${detail ? ` · ${detail}` : ''}</span
           >
         </div>
       </div>

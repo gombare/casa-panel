@@ -224,6 +224,30 @@ export function brightnessPct(e?: HassEntity): number {
 
 export const hvacLabel = (m: string) => t.hvac[m] || m;
 
+/** A temperature sensor on the same device as `entityId` (for example the one built into a dehumidifier). */
+export function deviceTemperature(hass: Hass, entityId: string): string | undefined {
+  const device = hass.entities?.[entityId]?.device_id;
+  if (!device || !hass.entities) return undefined;
+  return Object.keys(hass.entities).find(
+    (id) =>
+      id.startsWith('sensor.') &&
+      hass.entities![id].device_id === device &&
+      hass.states[id]?.attributes.device_class === 'temperature' &&
+      !isUnavailable(hass.states[id]),
+  );
+}
+
+/** Current humidity and, when the device has one, its temperature: "humidity 41% · 25 °C". */
+export function humidityDetail(hass: Hass, entityId: string): string {
+  const e = hass.states[entityId];
+  const parts: string[] = [];
+  const cur = e?.attributes.current_humidity;
+  if (cur !== undefined) parts.push(t.humidity(`${fmt(Number(cur), 0)}%`));
+  const temp = deviceTemperature(hass, entityId);
+  if (temp) parts.push(fmtTemp(hass.states[temp].state));
+  return parts.join(' · ');
+}
+
 /** Testo di stato per la card, nella lingua corrente. */
 export function statusOf(hass: Hass, entityId: string): string {
   const e = hass.states[entityId];
@@ -237,9 +261,9 @@ export function statusOf(hass: Hass, entityId: string): string {
       return supportsBrightness(e) ? `${t.on} · ${brightnessPct(e)}%` : t.on;
     case 'switch':
       if (domainOf(entityId) === 'humidifier') {
-        const cur = e.attributes.current_humidity;
+        const detail = humidityDetail(hass, entityId);
         const base = e.state === 'on' ? t.humRunning : t.humOff;
-        return cur !== undefined ? `${base} · ${t.humidity(`${fmt(Number(cur), 0)}%`)}` : base;
+        return detail ? `${base} · ${detail}` : base;
       }
       return e.state === 'on' ? t.on : t.off;
     case 'media': {
