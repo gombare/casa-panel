@@ -21,7 +21,7 @@ export interface Hass {
   language?: string;
   locale?: { language: string };
   /** Entity registry entries the frontend keeps (used to find sensors on the same device). */
-  entities?: Record<string, { device_id?: string }>;
+  entities?: Record<string, { device_id?: string; platform?: string }>;
   connection: HassConnection;
   callService(
     domain: string,
@@ -39,6 +39,17 @@ export interface DeviceConfig {
   name?: string;
   /** Sensore di potenza (W) da mostrare sulla card e nella lista consumi. */
   power?: string;
+  /** Forza stima (true) o misura (false) per `power`; se manca, è stima quando il sensore è di Powercalc. */
+  estimated?: boolean;
+}
+
+/** Sensore di potenza che non è un dispositivo di una stanza (frigo, carico di base). */
+export interface ConsumerConfig {
+  entity: string;
+  name?: string;
+  /** Testo accanto al nome, es. la stanza. */
+  label?: string;
+  estimated?: boolean;
 }
 
 export interface RoomConfig {
@@ -109,6 +120,10 @@ export interface EnergyConfig {
   house_total?: string;
   /** Potenza nominale dell'impianto, solo per l'etichetta (es. "3,3 kWp"). */
   peak?: string;
+  /** Forza stima/misura per `house_power`; se manca, è stima quando il sensore è di Powercalc. */
+  house_estimated?: boolean;
+  /** Altri sensori di potenza per la lista consumi, oltre ai `power` dei dispositivi. */
+  consumers?: (string | ConsumerConfig)[];
 }
 
 export interface PanelConfig {

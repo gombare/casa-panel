@@ -9,6 +9,10 @@ export const nameOf = (hass: Hass, entityId: string, fallback?: string) =>
 
 export const isUnavailable = (e?: HassEntity) => !e || e.state === 'unavailable' || e.state === 'unknown';
 
+/** A power sensor is an estimate when Powercalc provides it, unless the configuration says otherwise. */
+export const isEstimated = (hass: Hass, entityId?: string, override?: boolean) =>
+  override ?? (!!entityId && hass.entities?.[entityId]?.platform === 'powercalc');
+
 // ---------- numeri e unità, nel formato della lingua ----------
 
 const nf = (digits: number) =>
@@ -38,10 +42,10 @@ export function kwh(hass: Hass, entityId?: string): number | undefined {
   return unit === 'wh' ? v / 1000 : unit === 'mwh' ? v * 1000 : v;
 }
 
-export function fmtPower(w?: number): string {
+export function fmtPower(w?: number, estimated = false): string {
   if (w === undefined) return '—';
   const a = Math.abs(w);
-  return a >= 1000 ? `${fmt(a / 1000, 1)} kW` : `${fmt(a, 0)} W`;
+  return (estimated ? '~' : '') + (a >= 1000 ? `${fmt(a / 1000, 1)} kW` : `${fmt(a, 0)} W`);
 }
 
 export const fmtKwh = (v?: number) => (v === undefined ? '—' : `${fmt(v, 1)} kWh`);
@@ -93,6 +97,8 @@ export interface Device {
   room: string;
   roomId: string;
   power?: string;
+  /** Whether `power` is an estimate. */
+  estimated?: boolean;
 }
 
 const OPENING_CLASSES = ['door', 'window', 'garage_door', 'opening'];
@@ -324,7 +330,7 @@ export function devicesOf(hass: Hass, config: PanelConfig): Device[] {
     const roomId = roomIdOf(room, i);
     for (const d of room.devices || []) {
       const dc: DeviceConfig = typeof d === 'string' ? { entity: d } : d;
-      out.push({ entity: dc.entity, name: nameOf(hass, dc.entity, dc.name), room: room.name, roomId, power: dc.power });
+      out.push({ entity: dc.entity, name: nameOf(hass, dc.entity, dc.name), room: room.name, roomId, power: dc.power, estimated: isEstimated(hass, dc.power, dc.estimated) });
     }
   });
   return out;

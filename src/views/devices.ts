@@ -66,7 +66,7 @@ export function renderDevices(p: CasaPanel) {
               </div>
               <div class="meta">
                 <span class="muted">${statusOf(hass, d.entity)}</span>
-                ${d.power ? html`<b>${fmtPower(power)}</b>` : nothing}
+                ${d.power ? html`<b>${fmtPower(power, d.estimated)}</b>` : nothing}
               </div>
             </div>`;
           })}

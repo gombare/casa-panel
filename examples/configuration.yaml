@@ -35,6 +35,12 @@ panel_custom:
         house_today: sensor.house_energy_today
         solar_total: sensor.solar_energy_total # cumulative meters, for the 7-day chart
         house_total: sensor.house_energy_total
+        # Power from Powercalc is shown as an estimate ("~"); force it with estimated: true/false
+        # on a device or a consumer, or with house_estimated for house_power.
+        # consumers:                           # power sensors that are not a room's device
+        #   - entity: sensor.fridge_power
+        #     name: Fridge
+        #     label: Kitchen
 
       alerts:
         - entity: sensor.dishwasher_status

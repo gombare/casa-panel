@@ -21,6 +21,7 @@ import {
   isOn,
   isUnavailable,
   kindOf,
+  isEstimated,
   kwh,
   fmtTime,
   nameOf,
@@ -139,7 +140,7 @@ export function deviceCard(p: CasaPanel, d: Device, opts: { showRoom?: boolean }
       <div class="name">${d.name}</div>
       <div class="status">${opts.showRoom ? `${d.room} · ` : ''}${statusOf(hass, d.entity)}</div>
       ${showSlider ? brightness(p, d.entity, d.name) : nothing}
-      ${power !== undefined && power > 0.5 ? html`<div class="status">${t.using(fmtPower(power))}</div>` : nothing}
+      ${power !== undefined && power > 0.5 ? html`<div class="status">${t.using(fmtPower(power, d.estimated))}</div>` : nothing}
     </div>
   </div>`;
 }
@@ -302,7 +303,9 @@ export function solarCard(p: CasaPanel) {
   if (!en?.solar_power && !en?.house_power) return nothing;
   const solar = watts(hass, en.solar_power);
   const house = watts(hass, en.house_power);
+  const houseEst = isEstimated(hass, en.house_power, en.house_estimated);
   let grid = watts(hass, en.grid_power);
+  const gridEst = grid === undefined && houseEst;
   if (grid === undefined && solar !== undefined && house !== undefined) grid = house - solar;
   const today = kwh(hass, en.solar_today);
   return html`<div class="solar">
@@ -315,8 +318,8 @@ export function solarCard(p: CasaPanel) {
       <span style="font-size: 16px">${solar === undefined ? '' : fmtPower(solar).split(' ')[1]} ${t.now}</span>
     </div>
     <div class="stats">
-      <div><b>${fmtPower(house)}</b>${t.houseUse}</div>
-      <div><b>${fmtPower(grid)}</b>${grid === undefined ? t.grid : grid > 0 ? t.fromGrid : t.toGrid}</div>
+      <div><b>${fmtPower(house, houseEst)}</b>${t.houseUse}</div>
+      <div><b>${fmtPower(grid, gridEst)}</b>${grid === undefined ? t.grid : grid > 0 ? t.fromGrid : t.toGrid}</div>
       ${today !== undefined ? html`<div><b>${fmtKwh(today)}</b>${t.producedToday}</div>` : nothing}
     </div>
   </div>`;

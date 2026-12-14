@@ -1,6 +1,6 @@
 import { html, nothing } from 'lit';
 import type { CasaPanel } from '../casa-panel';
-import { fmt, fmtKwh, fmtPower, kwh, watts } from '../ha';
+import { fmt, fmtKwh, fmtPower, isEstimated, kwh, nameOf, watts } from '../ha';
 import { locale, t } from '../i18n';
 
 export interface WeekDay {
@@ -83,19 +83,38 @@ export function renderEnergy(p: CasaPanel) {
   const en = p.config.energy || {};
   const solar = watts(hass, en.solar_power);
   const house = watts(hass, en.house_power);
+  const houseEst = isEstimated(hass, en.house_power, en.house_estimated);
   let grid = watts(hass, en.grid_power);
+  // A grid value worked out from an estimated consumption is an estimate too.
+  const gridEst = grid === undefined && houseEst;
   if (grid === undefined && solar !== undefined && house !== undefined) grid = house - solar;
   const usedToday = kwh(hass, en.house_today);
   const solarToday = kwh(hass, en.solar_today);
   // Share of the current consumption covered by solar.
   const selfShare = solar !== undefined && house ? Math.min(100, Math.round((Math.min(solar, house) / house) * 100)) : undefined;
 
+  // Power sensors that are not a room's device (fridge, base load).
+  const extra = (en.consumers || []).map((c) => {
+    const cc = typeof c === 'string' ? { entity: c } : c;
+    return {
+      name: nameOf(hass, cc.entity, cc.name),
+      room: cc.label || '',
+      w: watts(hass, cc.entity),
+      est: isEstimated(hass, cc.entity, cc.estimated),
+    };
+  });
   const consumers = p.devices
     .filter((d) => d.power)
-    .map((d) => ({ ...d, w: watts(hass, d.power) }))
+    .map((d) => ({ name: d.name, room: d.room, w: watts(hass, d.power), est: !!d.estimated }))
+    .concat(extra)
     .filter((d) => (d.w || 0) > 0.5)
     .sort((a, b) => (b.w || 0) - (a.w || 0));
-  const measured = consumers.reduce((sum, d) => sum + (d.w || 0), 0);
+  const sumOf = (est: boolean) => consumers.filter((d) => d.est === est).reduce((sum, d) => sum + (d.w || 0), 0);
+  const measured = sumOf(false);
+  const estimated = sumOf(true);
+  const nEst = consumers.filter((d) => d.est).length;
+  const nMeas = consumers.length - nEst;
+  const pct = (w: number) => fmt(Math.min(100, (w / (house || 1)) * 100), 0);
 
   if (!en.solar_power && !en.house_power && !consumers.length) {
     return html`<div class="section-head"><h2>${t.navEnergy}</h2></div>
@@ -109,13 +128,13 @@ export function renderEnergy(p: CasaPanel) {
     </div>
     <div class="kpis">
       <div class="kpi" style="background: var(--tint-switch)">
-        ${t.consumption}<b>${fmtPower(house)}</b>${consumers.length ? t.nMeasured(consumers.length) : ''}
+        ${t.consumption}<b>${fmtPower(house, houseEst)}</b>${[nMeas ? t.nMeasured(nMeas) : '', nEst ? t.nEstimated(nEst) : ''].filter(Boolean).join(' · ')}
       </div>
       <div class="kpi" style="background: var(--accent)">
         ${t.sun}<b>${fmtPower(solar)}</b>${solarToday !== undefined ? t.today(fmtKwh(solarToday)) : ''}
       </div>
       <div class="kpi" style="background: var(--tint-wash)">
-        ${grid === undefined ? t.gridTitle : grid > 0 ? t.fromGridTitle : t.toGridTitle}<b>${fmtPower(grid)}</b>${usedToday !== undefined
+        ${grid === undefined ? t.gridTitle : grid > 0 ? t.fromGridTitle : t.toGridTitle}<b>${fmtPower(grid, gridEst)}</b>${usedToday !== undefined
           ? t.usedToday(fmtKwh(usedToday))
           : ''}
       </div>
@@ -140,7 +159,7 @@ export function renderEnergy(p: CasaPanel) {
                 <h3>${t.solarShare}</h3>
                 <span class="muted">${t.now}</span>
               </div>
-              <div style="font-size: 36px; font-weight: 650">${selfShare}%</div>
+              <div style="font-size: 36px; font-weight: 650">${houseEst ? '~' : ''}${selfShare}%</div>
               <div class="meter"><span style="width: ${selfShare}%"></span></div>
               <span class="muted">${t.solarShareText}</span>
             </div>`
@@ -148,20 +167,24 @@ export function renderEnergy(p: CasaPanel) {
         <div class="glass panel">
           <div class="panel-head">
             <h3>${t.usingNow}</h3>
-            ${house !== undefined && measured ? html`<span class="muted">${t.measuredPct(fmt(Math.min(100, (measured / house) * 100), 0))}</span>` : nothing}
+            ${house && (measured || estimated)
+              ? html`<span class="muted">
+                  ${[measured ? t.measuredPct(pct(measured)) : '', estimated ? t.estimatedPct(pct(estimated)) : ''].filter(Boolean).join(' · ')}
+                </span>`
+              : nothing}
           </div>
           ${consumers.length
             ? html`<div class="list">
                 ${consumers.map(
                   (d) => html`<div class="item">
-                    <span>${d.name} <span class="muted">· ${d.room}</span></span>
-                    <span class="r" style="color: var(--ink); font-weight: 600">${fmtPower(d.w)}</span>
+                    <span>${d.name} ${d.room ? html`<span class="muted">· ${d.room}</span>` : nothing}</span>
+                    <span class="r" style="color: var(--ink); font-weight: 600">${fmtPower(d.w, d.est)}</span>
                   </div>`,
                 )}
-                ${house !== undefined && house - measured > 5
+                ${house !== undefined && house - measured - estimated > 5
                   ? html`<div class="item">
                       <span>${t.other} <span class="muted">· ${t.notMeasured}</span></span>
-                      <span class="r">${fmtPower(house - measured)}</span>
+                      <span class="r">${fmtPower(house - measured - estimated, houseEst)}</span>
                     </div>`
                   : nothing}
               </div>`
